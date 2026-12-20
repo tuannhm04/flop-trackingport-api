@@ -1,0 +1,1744 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "TrackingPort API for FLOP Testnet (unofficial)",
+  "version": "1.0.0",
+  "summary": "Free, read-only JSON about FLOP Testnet miners, validators and vouchers.",
+  "description": "No key or sign-up. TrackingPort is an independent community site, not run by or affiliated with FLOP Labs. Testnet FLOP has no value. Amounts are integer strings in planck (18 decimals). Times are UTC, ISO 8601. Answers are cached for 60 seconds. Cross-origin GET and HEAD are allowed. Missing observations are null or \"unknown\", never a made-up zero. Human-readable docs: https://flop.trackingport.com/developers",
+  "contact": {
+   "name": "Questions and listing requests",
+   "url": "https://github.com/flop-labs/network/issues/1884"
+  }
+ },
+ "servers": [
+  {
+   "url": "https://flop.trackingport.com"
+  }
+ ],
+ "tags": [
+  {
+   "name": "Miners"
+  },
+  {
+   "name": "Validators"
+  },
+  {
+   "name": "Vouchers",
+   "description": "Beta: fields can still change."
+  }
+ ],
+ "paths": {
+  "/api/v1/miners": {
+   "get": {
+    "operationId": "listMiners",
+    "tags": [
+     "Miners"
+    ],
+    "summary": "List Testnet miners",
+    "description": "Miner accounts and their public session endpoints, with chain activity, endpoint proof, capacity and signed-offer terms kept in separate fields. Pages come from a snapshot rebuilt about every 20 minutes: if generatedAt changes between pages, start again.",
+    "parameters": [
+     {
+      "name": "view",
+      "in": "query",
+      "required": false,
+      "description": "directory: every miner whose endpoint is known plus every account with channel activity in the last 24 h. live: activity in the last 24 h. ready: empty for now.",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "directory",
+        "live",
+        "ready"
+       ],
+       "default": "directory"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "description": "Page size, 1–100. Default 50.",
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 100,
+       "default": 50
+      }
+     },
+     {
+      "name": "cursor",
+      "in": "query",
+      "required": false,
+      "description": "The nextCursor of the previous page.",
+      "schema": {
+       "type": "string",
+       "pattern": "^[0-9]+$"
+      }
+     },
+     {
+      "name": "model",
+      "in": "query",
+      "required": false,
+      "description": "Advertised model or a model seen in the account's sessions, e.g. qwen/qwen3-8b.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "operator",
+      "in": "query",
+      "required": false,
+      "description": "Operator name substring, case-insensitive (self-reported).",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "verification",
+      "in": "query",
+      "required": false,
+      "description": "Endpoint ownership.",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "verified",
+        "unverified",
+        "unknown",
+        "rejected"
+       ]
+      }
+     },
+     {
+      "name": "offer",
+      "in": "query",
+      "required": false,
+      "description": "Signed offers seen on the official offer feed.",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "published",
+        "none-published",
+        "unknown"
+       ]
+      }
+     },
+     {
+      "name": "capacity",
+      "in": "query",
+      "required": false,
+      "description": "Whether a new session fits under the miner's observed capacity.",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "fits",
+        "full",
+        "unknown"
+       ]
+      }
+     },
+     {
+      "name": "maxMinEscrow",
+      "in": "query",
+      "required": false,
+      "description": "Maximum minEscrow in FLOP, e.g. 3.45. Compares with the last observed offer, which may have expired.",
+      "schema": {
+       "type": "string",
+       "pattern": "^[0-9]+(\\.[0-9]+)?$"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MinerList"
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Invalid value or unknown parameter.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "503": {
+      "description": "The snapshot can't be read. Retry after a minute.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/miners/{address}": {
+   "get": {
+    "operationId": "getMiner",
+    "tags": [
+     "Miners"
+    ],
+    "summary": "One miner account",
+    "parameters": [
+     {
+      "name": "address",
+      "in": "path",
+      "required": true,
+      "description": "SS58 account address.",
+      "schema": {
+       "type": "string",
+       "pattern": "^[1-9A-HJ-NP-Za-km-z]{47,50}$",
+       "description": "SS58 account address (prefix 42)."
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MinerProfile"
+        }
+       }
+      },
+      "headers": {
+       "ETag": {
+        "schema": {
+         "type": "string"
+        },
+        "description": "Send it back as If-None-Match to get 304 when nothing changed."
+       }
+      }
+     },
+     "304": {
+      "description": "Not modified since the ETag you sent."
+     },
+     "400": {
+      "description": "Invalid value or unknown parameter.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Address not found.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "503": {
+      "description": "The snapshot can't be read. Retry after a minute.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/miners/{address}/offers": {
+   "get": {
+    "operationId": "getMinerOffers",
+    "tags": [
+     "Miners"
+    ],
+    "summary": "Signed-offer summary for one miner",
+    "parameters": [
+     {
+      "name": "address",
+      "in": "path",
+      "required": true,
+      "description": "SS58 account address.",
+      "schema": {
+       "type": "string",
+       "pattern": "^[1-9A-HJ-NP-Za-km-z]{47,50}$",
+       "description": "SS58 account address (prefix 42)."
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MinerOffers"
+        }
+       }
+      },
+      "headers": {
+       "ETag": {
+        "schema": {
+         "type": "string"
+        },
+        "description": "Send it back as If-None-Match to get 304 when nothing changed."
+       }
+      }
+     },
+     "304": {
+      "description": "Not modified since the ETag you sent."
+     },
+     "400": {
+      "description": "Invalid value or unknown parameter.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Address not found.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "503": {
+      "description": "The snapshot can't be read. Retry after a minute.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/operators": {
+   "get": {
+    "operationId": "listOperators",
+    "tags": [
+     "Miners"
+    ],
+    "summary": "Miners grouped by operator",
+    "parameters": [
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "description": "Page size, 1–100. Default 50.",
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 100,
+       "default": 50
+      }
+     },
+     {
+      "name": "cursor",
+      "in": "query",
+      "required": false,
+      "description": "The nextCursor of the previous page.",
+      "schema": {
+       "type": "string",
+       "pattern": "^[0-9]+$"
+      }
+     },
+     {
+      "name": "q",
+      "in": "query",
+      "required": false,
+      "description": "Text search.",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OperatorList"
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Invalid value or unknown parameter.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "503": {
+      "description": "The snapshot can't be read. Retry after a minute.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/validators": {
+   "get": {
+    "operationId": "listValidators",
+    "tags": [
+     "Validators"
+    ],
+    "summary": "List Testnet validators",
+    "description": "Read from the chain by TrackingPort's own node about every 5 minutes, over the last 600 blocks.",
+    "parameters": [
+     {
+      "name": "state",
+      "in": "query",
+      "required": false,
+      "description": "One or more of ok, low, silent, jailed, waiting, separated by commas.",
+      "schema": {
+       "type": "string",
+       "pattern": "^(ok|low|silent|jailed|waiting)(,(ok|low|silent|jailed|waiting))*$"
+      }
+     },
+     {
+      "name": "version",
+      "in": "query",
+      "required": false,
+      "description": "A node version such as v0.1.790, or unknown.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "inSet",
+      "in": "query",
+      "required": false,
+      "description": "Held a producer seat in the window.",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "true",
+        "false"
+       ]
+      }
+     },
+     {
+      "name": "activeSet",
+      "in": "query",
+      "required": false,
+      "description": "In the session's validator set.",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "true",
+        "false"
+       ]
+      }
+     },
+     {
+      "name": "jailed",
+      "in": "query",
+      "required": false,
+      "description": "Jailed or not.",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "true",
+        "false"
+       ]
+      }
+     },
+     {
+      "name": "sort",
+      "in": "query",
+      "required": false,
+      "description": "Sort key and direction. Missing values sort last. Without sort, rows keep the snapshot's order.",
+      "schema": {
+       "type": "string",
+       "pattern": "^(state|version|blocks|share|balance|stake)-(asc|desc)$"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "description": "Page size, 1–500. Default 100.",
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 500,
+       "default": 100
+      }
+     },
+     {
+      "name": "cursor",
+      "in": "query",
+      "required": false,
+      "description": "The nextCursor of the previous page.",
+      "schema": {
+       "type": "string",
+       "pattern": "^[0-9]+$"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ValidatorList"
+        }
+       }
+      },
+      "headers": {
+       "ETag": {
+        "schema": {
+         "type": "string"
+        },
+        "description": "Send it back as If-None-Match to get 304 when nothing changed."
+       }
+      }
+     },
+     "304": {
+      "description": "Not modified since the ETag you sent."
+     },
+     "400": {
+      "description": "Invalid value or unknown parameter.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "503": {
+      "description": "The snapshot can't be read. Retry after a minute.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/validators/{address}": {
+   "get": {
+    "operationId": "getValidator",
+    "tags": [
+     "Validators"
+    ],
+    "summary": "One validator",
+    "parameters": [
+     {
+      "name": "address",
+      "in": "path",
+      "required": true,
+      "description": "SS58 account address.",
+      "schema": {
+       "type": "string",
+       "pattern": "^[1-9A-HJ-NP-Za-km-z]{47,50}$",
+       "description": "SS58 account address (prefix 42)."
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ValidatorOne"
+        }
+       }
+      },
+      "headers": {
+       "ETag": {
+        "schema": {
+         "type": "string"
+        },
+        "description": "Send it back as If-None-Match to get 304 when nothing changed."
+       }
+      }
+     },
+     "304": {
+      "description": "Not modified since the ETag you sent."
+     },
+     "400": {
+      "description": "Invalid value or unknown parameter.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Address not found.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "503": {
+      "description": "The snapshot can't be read. Retry after a minute.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/validators/balances": {
+   "get": {
+    "operationId": "getValidatorBalances",
+    "tags": [
+     "Validators"
+    ],
+    "summary": "Balances of every validator",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ValidatorBalances"
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Invalid value or unknown parameter.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "503": {
+      "description": "The snapshot can't be read. Retry after a minute.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/validators-live": {
+   "get": {
+    "operationId": "getValidatorSnapshot",
+    "tags": [
+     "Validators"
+    ],
+    "summary": "Whole validator snapshot (legacy)",
+    "deprecated": true,
+    "description": "The whole snapshot in one answer (about 190 KB), unfiltered. Kept for existing clients; use /api/v1/validators.",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/vouchers": {
+   "get": {
+    "operationId": "getVouchers",
+    "tags": [
+     "Vouchers"
+    ],
+    "summary": "Testnet voucher streams (beta)",
+    "description": "Voucher streams toward the genesis airdrop, read from finalized blocks about every 15 minutes.",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Vouchers"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "schemas": {
+   "Error": {
+    "type": "object",
+    "properties": {
+     "error": {
+      "type": "string",
+      "description": "What was wrong, e.g. \"unsupported query parameter\", \"invalid limit\", \"miner not found\"."
+     }
+    },
+    "additionalProperties": true,
+    "required": [
+     "error"
+    ]
+   },
+   "Activity": {
+    "type": [
+     "object",
+     "null"
+    ],
+    "properties": {
+     "observedAt": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "status": {
+      "type": "string"
+     },
+     "settled1h": {
+      "type": "integer"
+     },
+     "settled24h": {
+      "type": "integer"
+     },
+     "opened24h": {
+      "type": "integer"
+     },
+     "latestModel": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "models": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "fresh": {
+      "type": "boolean"
+     }
+    },
+    "additionalProperties": true,
+    "description": "Compute-channel activity read from the chain. null when the account had no channel in the window."
+   },
+   "EndpointOwnership": {
+    "type": "object",
+    "properties": {
+     "status": {
+      "type": "string",
+      "enum": [
+       "verified",
+       "unverified",
+       "unknown",
+       "rejected"
+      ]
+     },
+     "checkedAt": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "format": "date-time"
+     },
+     "verdict": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "Last check result: verified, unreachable, not-ready, wrong-account, wrong-network, bad-signature, signed-key-not-seen."
+     },
+     "source": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    },
+    "additionalProperties": true,
+    "description": "verified: the endpoint signed a fresh random challenge with this account's key and its session key was used in a channel the miner acknowledged on chain."
+   },
+   "Health": {
+    "type": "object",
+    "properties": {
+     "status": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "checkedAt": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "format": "date-time"
+     },
+     "latencyMs": {
+      "type": [
+       "number",
+       "null"
+      ]
+     }
+    },
+    "additionalProperties": true
+   },
+   "Capacity": {
+    "type": [
+     "object",
+     "null"
+    ],
+    "properties": {
+     "status": {
+      "type": "string"
+     },
+     "activeReservations": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "maxReservations": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "limit": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "reserved": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "available": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "reservationRate": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "fitsNextOpen": {
+      "type": [
+       "boolean",
+       "null"
+      ]
+     },
+     "reason": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "scope": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "unit": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "observedAt": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "format": "date-time"
+     },
+     "block": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "blockHash": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "source": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    },
+    "additionalProperties": true,
+    "description": "The miner's capacity in G_n/s and reservations, read from a finalized block."
+   },
+   "Terms": {
+    "type": "object",
+    "properties": {
+     "signedOffer": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "properties": {},
+      "additionalProperties": true,
+      "description": "The cheapest signed offer last seen (minEscrow, maxTurns, expiryBlock, model). Not a quote: fetch and verify the offer yourself before funding a channel."
+     },
+     "signedOfferStatus": {
+      "type": "string"
+     },
+     "directOpen": {
+      "type": [
+       "object",
+       "null"
+      ]
+     },
+     "directOpenStatus": {
+      "type": "string"
+     },
+     "checkedAt": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "format": "date-time"
+     }
+    },
+    "additionalProperties": true
+   },
+   "Operator": {
+    "type": [
+     "object",
+     "null"
+    ],
+    "properties": {
+     "name": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "identity": {
+      "type": "string",
+      "description": "Always unverified: names are what operators posted."
+     },
+     "source": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    },
+    "additionalProperties": true
+   },
+   "MinerRow": {
+    "type": "object",
+    "properties": {
+     "address": {
+      "type": "string",
+      "pattern": "^[1-9A-HJ-NP-Za-km-z]{47,50}$",
+      "description": "SS58 account address (prefix 42)."
+     },
+     "endpoint": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "network": {
+      "type": "string"
+     },
+     "source": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "name": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "nameSource": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "postedBy": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "sourceUrl": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "advertisedModel": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "activity": {
+      "$ref": "#/components/schemas/Activity"
+     },
+     "endpointOwnership": {
+      "$ref": "#/components/schemas/EndpointOwnership"
+     },
+     "health": {
+      "$ref": "#/components/schemas/Health"
+     },
+     "registration": {
+      "type": [
+       "object",
+       "null"
+      ]
+     },
+     "operator": {
+      "$ref": "#/components/schemas/Operator"
+     },
+     "readiness": {
+      "type": [
+       "object",
+       "null"
+      ]
+     },
+     "capacity": {
+      "$ref": "#/components/schemas/Capacity"
+     },
+     "terms": {
+      "$ref": "#/components/schemas/Terms"
+     },
+     "ready": {
+      "type": "boolean"
+     }
+    },
+    "additionalProperties": true,
+    "required": [
+     "address"
+    ]
+   },
+   "MinerList": {
+    "type": "object",
+    "properties": {
+     "v": {
+      "type": "integer"
+     },
+     "network": {
+      "type": "string"
+     },
+     "view": {
+      "type": "string",
+      "enum": [
+       "directory",
+       "live",
+       "ready"
+      ]
+     },
+     "generatedAt": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "liveAt": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "format": "date-time"
+     },
+     "proofAt": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "format": "date-time"
+     },
+     "total": {
+      "type": "integer",
+      "description": "Rows matching the filters, all pages."
+     },
+     "nextCursor": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "Pass as cursor for the next page; null on the last page."
+     },
+     "data": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/MinerRow"
+      }
+     },
+     "dataSource": {
+      "type": "string"
+     },
+     "stale": {
+      "type": "boolean"
+     }
+    },
+    "additionalProperties": true,
+    "required": [
+     "v",
+     "network",
+     "total",
+     "nextCursor",
+     "data"
+    ]
+   },
+   "MinerProfile": {
+    "type": "object",
+    "properties": {
+     "v": {
+      "type": "integer"
+     },
+     "network": {
+      "type": "string"
+     },
+     "address": {
+      "type": "string",
+      "pattern": "^[1-9A-HJ-NP-Za-km-z]{47,50}$",
+      "description": "SS58 account address (prefix 42)."
+     },
+     "generatedAt": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "liveAt": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "format": "date-time"
+     },
+     "proofAt": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "format": "date-time"
+     },
+     "activity": {
+      "$ref": "#/components/schemas/Activity"
+     },
+     "endpoints": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "endpoint": {
+         "type": "string"
+        },
+        "source": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "endpointOwnership": {
+         "$ref": "#/components/schemas/EndpointOwnership"
+        },
+        "health": {
+         "$ref": "#/components/schemas/Health"
+        },
+        "operator": {
+         "$ref": "#/components/schemas/Operator"
+        },
+        "advertisedModel": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "ready": {
+         "type": "boolean"
+        }
+       },
+       "additionalProperties": true
+      }
+     },
+     "terms": {
+      "$ref": "#/components/schemas/Terms"
+     },
+     "capacity": {
+      "$ref": "#/components/schemas/Capacity"
+     },
+     "hardware": {
+      "type": [
+       "object",
+       "null"
+      ]
+     },
+     "ready": {
+      "type": "boolean"
+     },
+     "dataSource": {
+      "type": "string"
+     },
+     "stale": {
+      "type": "boolean"
+     }
+    },
+    "additionalProperties": true,
+    "required": [
+     "v",
+     "address",
+     "endpoints"
+    ]
+   },
+   "MinerOffers": {
+    "type": "object",
+    "properties": {
+     "v": {
+      "type": "integer"
+     },
+     "network": {
+      "type": "string"
+     },
+     "address": {
+      "type": "string",
+      "pattern": "^[1-9A-HJ-NP-Za-km-z]{47,50}$",
+      "description": "SS58 account address (prefix 42)."
+     },
+     "generatedAt": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "terms": {
+      "$ref": "#/components/schemas/Terms"
+     },
+     "note": {
+      "type": "string"
+     },
+     "dataSource": {
+      "type": "string"
+     },
+     "stale": {
+      "type": "boolean"
+     }
+    },
+    "additionalProperties": true,
+    "required": [
+     "v",
+     "address",
+     "terms"
+    ]
+   },
+   "OperatorList": {
+    "type": "object",
+    "properties": {
+     "v": {
+      "type": "integer"
+     },
+     "network": {
+      "type": "string"
+     },
+     "generatedAt": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "total": {
+      "type": "integer"
+     },
+     "nextCursor": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "data": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string"
+        },
+        "name": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "identity": {
+         "type": "string"
+        },
+        "grouping": {
+         "type": "string"
+        },
+        "postedBy": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "minerAddresses": {
+         "type": "array",
+         "items": {
+          "type": "string",
+          "pattern": "^[1-9A-HJ-NP-Za-km-z]{47,50}$",
+          "description": "SS58 account address (prefix 42)."
+         }
+        },
+        "endpointCount": {
+         "type": "integer"
+        },
+        "minerCount": {
+         "type": "integer"
+        }
+       },
+       "additionalProperties": true
+      }
+     },
+     "dataSource": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": true,
+    "required": [
+     "v",
+     "total",
+     "data"
+    ]
+   },
+   "ValidatorRow": {
+    "type": "object",
+    "properties": {
+     "address": {
+      "type": "string",
+      "pattern": "^[1-9A-HJ-NP-Za-km-z]{47,50}$",
+      "description": "SS58 account address (prefix 42)."
+     },
+     "state": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "enum": [
+       "ok",
+       "low",
+       "silent",
+       "jailed",
+       "waiting",
+       null
+      ],
+      "description": "waiting = no producer seat in the window."
+     },
+     "activeSet": {
+      "type": "boolean",
+      "description": "In the session's validator set."
+     },
+     "inSet": {
+      "type": "boolean",
+      "description": "Held a producer seat in the window."
+     },
+     "blocks": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "share": {
+      "type": [
+       "number",
+       "null"
+      ],
+      "description": "Blocks produced divided by blocks expected for its seats in the window: 1 means as expected, 1.12 means 112%."
+     },
+     "lastBlock": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "selfStake": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "pattern": "^[0-9]+$",
+      "description": "Integer amount in planck (18 decimals), or null when unknown."
+     },
+     "sponsoredStake": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "pattern": "^[0-9]+$",
+      "description": "Integer amount in planck (18 decimals), or null when unknown."
+     },
+     "jailed": {
+      "type": "boolean"
+     },
+     "slashed": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "pattern": "^[0-9]+$",
+      "description": "Integer amount in planck (18 decimals), or null when unknown."
+     },
+     "version": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "Node version reported over p2p, e.g. v0.1.790."
+     },
+     "versionSource": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "balance": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "pattern": "^[0-9]+$",
+      "description": "Integer amount in planck (18 decimals), or null when unknown."
+     },
+     "balanceReserved": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "pattern": "^[0-9]+$",
+      "description": "Integer amount in planck (18 decimals), or null when unknown."
+     },
+     "balanceFrozen": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "pattern": "^[0-9]+$",
+      "description": "Integer amount in planck (18 decimals), or null when unknown."
+     }
+    },
+    "additionalProperties": true,
+    "required": [
+     "address",
+     "state",
+     "activeSet",
+     "inSet",
+     "jailed"
+    ]
+   },
+   "ValidatorMeta": {
+    "type": "object",
+    "properties": {
+     "v": {
+      "type": "integer"
+     },
+     "network": {
+      "type": "string"
+     },
+     "generatedAt": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "head": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "window": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "properties": {
+       "blocks": {
+        "type": "integer"
+       },
+       "slots": {
+        "type": "integer"
+       },
+       "emptySlots": {
+        "type": "integer"
+       }
+      },
+      "additionalProperties": true
+     },
+     "sessions": {
+      "type": [
+       "array",
+       "null"
+      ],
+      "items": {
+       "type": "integer"
+      }
+     },
+     "producerSeats": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "setSize": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "finalityLag": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "balanceAt": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "format": "date-time"
+     },
+     "versionsAt": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "format": "date-time"
+     },
+     "stale": {
+      "type": "boolean",
+      "description": "true when the snapshot is older than 15 minutes."
+     }
+    },
+    "additionalProperties": true,
+    "required": [
+     "v",
+     "network",
+     "generatedAt",
+     "stale"
+    ]
+   },
+   "ValidatorList": {
+    "allOf": [
+     {
+      "$ref": "#/components/schemas/ValidatorMeta"
+     },
+     {
+      "type": "object",
+      "properties": {
+       "total": {
+        "type": "integer"
+       },
+       "nextCursor": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "data": {
+        "type": "array",
+        "items": {
+         "$ref": "#/components/schemas/ValidatorRow"
+        }
+       }
+      },
+      "additionalProperties": true,
+      "required": [
+       "total",
+       "nextCursor",
+       "data"
+      ]
+     }
+    ]
+   },
+   "ValidatorOne": {
+    "allOf": [
+     {
+      "$ref": "#/components/schemas/ValidatorMeta"
+     },
+     {
+      "type": "object",
+      "properties": {
+       "data": {
+        "$ref": "#/components/schemas/ValidatorRow"
+       }
+      },
+      "additionalProperties": true,
+      "required": [
+       "data"
+      ]
+     }
+    ]
+   },
+   "ValidatorBalances": {
+    "type": "object",
+    "properties": {
+     "v": {
+      "type": "integer"
+     },
+     "network": {
+      "type": "string"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "unit": {
+      "type": "string"
+     },
+     "decimals": {
+      "type": "integer"
+     },
+     "observedAt": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "block": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "source": {
+      "type": "string"
+     },
+     "balances": {
+      "type": "object",
+      "additionalProperties": {
+       "type": "object",
+       "properties": {
+        "free": {
+         "type": "string",
+         "pattern": "^[0-9]+$",
+         "description": "Integer amount in planck (18 decimals)."
+        },
+        "reserved": {
+         "type": "string",
+         "pattern": "^[0-9]+$",
+         "description": "Integer amount in planck (18 decimals)."
+        },
+        "frozen": {
+         "type": "string",
+         "pattern": "^[0-9]+$",
+         "description": "Integer amount in planck (18 decimals)."
+        }
+       },
+       "additionalProperties": true,
+       "required": [
+        "free",
+        "reserved",
+        "frozen"
+       ]
+      }
+     }
+    },
+    "additionalProperties": true,
+    "required": [
+     "v",
+     "balances"
+    ]
+   },
+   "Vouchers": {
+    "type": "object",
+    "properties": {
+     "v": {
+      "type": "integer"
+     },
+     "network": {
+      "type": "string"
+     },
+     "at": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "fin": {
+      "type": "integer"
+     },
+     "campaign": {
+      "type": "object"
+     },
+     "streams": {
+      "type": "object"
+     },
+     "period": {
+      "type": "object"
+     },
+     "topMiners": {
+      "type": "array"
+     },
+     "miners": {
+      "type": "object",
+      "description": "{address: [fee, block]} voucher balances."
+     },
+     "stale": {
+      "type": "boolean"
+     },
+     "freshness": {
+      "type": "object"
+     }
+    },
+    "additionalProperties": true,
+    "required": [
+     "v",
+     "streams"
+    ]
+   }
+  }
+ }
+}
