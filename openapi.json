@@ -81,7 +81,8 @@
       "description": "Advertised model or a model seen in the account's sessions, e.g. qwen/qwen3-8b.",
       "schema": {
        "type": "string"
-      }
+      },
+      "example": "qwen/qwen3-8b"
      },
      {
       "name": "operator",
@@ -90,7 +91,8 @@
       "description": "Operator name substring, case-insensitive (self-reported).",
       "schema": {
        "type": "string"
-      }
+      },
+      "example": "tensormesh"
      },
      {
       "name": "verification",
@@ -143,7 +145,8 @@
       "schema": {
        "type": "string",
        "pattern": "^[0-9]+(\\.[0-9]+)?$"
-      }
+      },
+      "example": "3.45"
      }
     ],
     "responses": {
@@ -421,7 +424,8 @@
       "schema": {
        "type": "string",
        "pattern": "^(ok|low|silent|jailed|waiting)(,(ok|low|silent|jailed|waiting))*$"
-      }
+      },
+      "example": "ok,low"
      },
      {
       "name": "version",
@@ -430,7 +434,8 @@
       "description": "A node version such as v0.1.790, or unknown.",
       "schema": {
        "type": "string"
-      }
+      },
+      "example": "v0.1.790"
      },
      {
       "name": "inSet",
@@ -475,11 +480,12 @@
       "name": "sort",
       "in": "query",
       "required": false,
-      "description": "Sort key and direction. Missing values sort last. Without sort, rows keep the snapshot's order.",
+      "description": "state, version, blocks, share, balance or stake, then -asc or -desc. Missing values sort last. Without sort, rows keep the snapshot's order.",
       "schema": {
        "type": "string",
        "pattern": "^(state|version|blocks|share|balance|stake)-(asc|desc)$"
-      }
+      },
+      "example": "blocks-desc"
      },
      {
       "name": "limit",
@@ -934,7 +940,59 @@
        "object",
        "null"
       ],
-      "properties": {},
+      "properties": {
+       "minEscrow": {
+        "type": "string",
+        "pattern": "^[0-9]+$",
+        "description": "Integer amount in planck (18 decimals)."
+       },
+       "decimals": {
+        "type": "integer"
+       },
+       "unit": {
+        "type": "string"
+       },
+       "offers": {
+        "type": "integer"
+       },
+       "models": {
+        "type": "integer"
+       },
+       "modelHash": {
+        "type": "string"
+       },
+       "precision": {
+        "type": "integer"
+       },
+       "maxTurns": {
+        "type": "integer"
+       },
+       "maxDurationBlocks": {
+        "type": "string"
+       },
+       "capacityHint": {
+        "type": [
+         "integer",
+         "null"
+        ]
+       },
+       "expiryBlock": {
+        "type": "string"
+       },
+       "observedAt": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "format": "date-time"
+       },
+       "source": {
+        "type": "string"
+       },
+       "verification": {
+        "type": "string"
+       }
+      },
       "additionalProperties": true,
       "description": "The cheapest signed offer last seen (minEscrow, maxTurns, expiryBlock, model). Not a quote: fetch and verify the offer yourself before funding a channel."
      },

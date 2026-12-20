@@ -5,6 +5,7 @@ Free, read-only JSON about FLOP Testnet miners, validators and vouchers, served 
 TrackingPort is an independent community site. It is not run by or affiliated with FLOP Labs. Testnet FLOP has no value.
 
 - Docs: <https://flop.trackingport.com/developers>
+- API reference, with a form to try each route: <https://flop.trackingport.com/developers/reference>
 - OpenAPI 3.1: <https://flop.trackingport.com/api/openapi.json> (a copy is in [`openapi.json`](openapi.json))
 - Questions and listing requests: [flop-labs/network#1884](https://github.com/flop-labs/network/issues/1884)
 
