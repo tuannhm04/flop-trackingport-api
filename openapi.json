@@ -41,7 +41,7 @@
       "name": "view",
       "in": "query",
       "required": false,
-      "description": "directory: every miner whose endpoint is known plus every account with channel activity in the last 24 h. live: activity in the last 24 h. ready: empty for now.",
+      "description": "directory: every miner whose endpoint is known plus every account with channel activity in the last 24 h. live: activity in the last 24 h. ready: not available yet, so it always returns an empty list. It will list miners with a current check that they can accept a session, and that check isn't connected. An empty list doesn't mean no miner is ready. To find endpoints with a proven owner, use verification=verified.",
       "schema": {
        "type": "string",
        "enum": [
@@ -1127,7 +1127,8 @@
       "$ref": "#/components/schemas/Terms"
      },
      "ready": {
-      "type": "boolean"
+      "type": "boolean",
+      "description": "false until the readiness check for a session mode is connected."
      }
     },
     "additionalProperties": true,
@@ -1268,7 +1269,8 @@
          ]
         },
         "ready": {
-         "type": "boolean"
+         "type": "boolean",
+         "description": "false until the readiness check for a session mode is connected."
         }
        },
        "additionalProperties": true
@@ -1287,7 +1289,8 @@
       ]
      },
      "ready": {
-      "type": "boolean"
+      "type": "boolean",
+      "description": "false until the readiness check for a session mode is connected."
      },
      "dataSource": {
       "type": "string"
