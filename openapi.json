@@ -39,7 +39,7 @@
      "Miners"
     ],
     "summary": "List Testnet miners",
-    "description": "Miner accounts and their public session endpoints, with chain activity, endpoint proof, capacity and signed-offer terms kept in separate fields. Pages come from a snapshot rebuilt about every 20 minutes: if generatedAt changes between pages, start again.",
+    "description": "Miner accounts and their public session endpoints, with chain activity, endpoint proof, capacity and signed-offer terms kept in separate fields. Pages come from a snapshot rebuilt about every 5 minutes: if generatedAt changes between pages, start again.",
     "parameters": [
      {
       "name": "view",
@@ -3561,7 +3561,7 @@
      "validUntil": {
       "type": "string",
       "format": "date-time",
-      "description": "Estimated from the chain's own block time, with a margin of 100 blocks before expiryBlock."
+      "description": "Estimated from the chain's own block time, with a margin of 100 blocks before expiryBlock. In view=usable the margin is one minute."
      },
      "checkedBlock": {
       "type": "integer"
@@ -3692,7 +3692,7 @@
        "validUntil": {
         "type": "string",
         "format": "date-time",
-        "description": "Estimated from the chain's own block time, with a margin of 100 blocks before expiryBlock."
+        "description": "Estimated from the chain's own block time, with a margin of 100 blocks before expiryBlock. In view=usable the margin is one minute."
        }
       },
       "additionalProperties": true,

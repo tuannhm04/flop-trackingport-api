@@ -161,12 +161,12 @@ Every input must be under 5 minutes old, so a miner can leave the list and come 
 - Amounts are integer strings in planck, 18 decimals: `"480000000000000000"` is 0.48 FLOP. Parse them as big integers. Voucher totals are the exception: decimal strings of vouchers in `/api/v1/network/stats`, plain numbers in `/api/vouchers`.
 - Times are UTC, ISO 8601. Each answer says when its inputs were read (`generatedAt`, `liveAt`, `proofAt`, `balanceAt`, `versionsAt`). `stale: true` means a source is behind.
 - Validator data is read by TrackingPort's own node about every 5 minutes, over the last 600 blocks. `share` is blocks produced divided by blocks expected: `1` is as expected, `1.12` is 112%.
-- Miner pages come from a snapshot rebuilt about every 10 minutes. If `generatedAt` changes while you page, start again from the first page.
+- Miner pages come from a snapshot rebuilt about every 5 minutes. If `generatedAt` changes while you page, start again from the first page.
 - Answers are cached for 60 seconds, except `/api/v1/pick`, which isn't cached; please don't poll it faster than that. `/api/v1/miners/{address}`, its `/offers` and `/health`, `/api/v1/models`, `/api/v1/network/stats`, `/api/v1/validators` and `/api/v1/validators/{address}` send an `ETag`: send it back as `If-None-Match` and an unchanged answer is a `304`.
 - Unknown parameters are refused with `400`, so don't add cache-busting parameters.
 - Cross-origin `GET` and `HEAD` are allowed, so a web page can call the API directly.
 - Python's built-in `urllib` must send its own `User-Agent`: the default `Python-urllib/3.x` is refused by the site's firewall. `requests` and `httpx` work as they are.
-- A miner's `terms.signedOffer` is the last offer seen, not a quote. Fetch and verify the signed offer from the miner before funding a channel. `offer=current` keeps only miners with an offer that is usable now.
+- A miner's `terms.signedOffer` is the last offer seen, not a quote. Fetch and verify the signed offer from the miner before funding a channel. `offer=current` keeps only miners with an offer that is usable now. In `view=usable` an offer counts until one minute before its expected end; elsewhere the margin is larger.
 - Missing observations are `null` or `"unknown"`, never a made-up zero.
 
 ## Examples
