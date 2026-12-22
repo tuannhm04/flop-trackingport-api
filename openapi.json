@@ -4,7 +4,7 @@
   "title": "TrackingPort API for FLOP Testnet (unofficial)",
   "version": "1.0.0",
   "summary": "Free, read-only JSON about FLOP Testnet miners, validators and vouchers.",
-  "description": "No key or sign-up. TrackingPort is an independent community site, not run by or affiliated with FLOP Labs. Testnet FLOP has no value. Amounts are integer strings in planck (18 decimals). Times are UTC, ISO 8601. Answers are cached for 60 seconds. Cross-origin GET and HEAD are allowed. Missing observations are null or \"unknown\", never a made-up zero. Human-readable docs: https://flop.trackingport.com/developers",
+  "description": "No key or sign-up. TrackingPort is an independent community site, not run by or affiliated with FLOP Labs. Testnet FLOP has no value. Amounts are integer strings in planck (18 decimals). Voucher totals in /api/v1/network/stats are decimal strings of vouchers. Times are UTC, ISO 8601. Answers are cached for 60 seconds. Cross-origin GET and HEAD are allowed. Missing observations are null or \"unknown\", never a made-up zero. Human-readable docs: https://flop.trackingport.com/developers",
   "contact": {
    "name": "Questions and listing requests",
    "url": "https://github.com/flop-labs/network/issues/1884"
@@ -25,6 +25,10 @@
   {
    "name": "Vouchers",
    "description": "Beta: fields can still change."
+  },
+  {
+   "name": "Network",
+   "description": "Beta: fields can still change."
   }
  ],
  "paths": {
@@ -41,13 +45,14 @@
       "name": "view",
       "in": "query",
       "required": false,
-      "description": "directory: every miner whose endpoint is known plus every account with channel activity in the last 24 h. live: activity in the last 24 h. ready: not available yet, so it always returns an empty list. It will list miners with a current check that they can accept a session, and that check isn't connected. An empty list doesn't mean no miner is ready. To find endpoints with a proven owner, use verification=verified.",
+      "description": "directory: every miner whose endpoint is known plus every account with channel activity in the last 24 h. live: activity in the last 24 h. ready: miners that pass every readiness check now (see ready and readiness). It needs an endpoint ad signed by the miner account, and few miners have one. usable: miners with a proven session key, a current signed offer and room for a session that do not pass every Ready check, mostly because they have not signed their endpoint. To find endpoints with a proven owner, use verification=verified.",
       "schema": {
        "type": "string",
        "enum": [
         "directory",
         "live",
-        "ready"
+        "ready",
+        "usable"
        ],
        "default": "directory"
       }
@@ -113,13 +118,14 @@
       "name": "offer",
       "in": "query",
       "required": false,
-      "description": "Signed offers seen on the official offer feed.",
+      "description": "Signed offers seen on the official offer feed. current: at least one offer is usable now (for the requested model, if you set one).",
       "schema": {
        "type": "string",
        "enum": [
         "published",
         "none-published",
-        "unknown"
+        "unknown",
+        "current"
        ]
       }
      },
@@ -141,7 +147,7 @@
       "name": "maxMinEscrow",
       "in": "query",
       "required": false,
-      "description": "Maximum minEscrow in FLOP, e.g. 3.45. Compares with the last observed offer, which may have expired.",
+      "description": "Maximum minEscrow in FLOP, e.g. 3.45. Compares with the last observed offer, which may have expired. With offer=current it compares with offers usable now.",
       "schema": {
        "type": "string",
        "pattern": "^[0-9]+(\\.[0-9]+)?$"
@@ -339,7 +345,7 @@
     "tags": [
      "Miners"
     ],
-    "summary": "Miners grouped by operator",
+    "summary": "Miners grouped by operator, most miners first",
     "parameters": [
      {
       "name": "limit",
@@ -715,6 +721,290 @@
      }
     }
    }
+  },
+  "/api/v1/models": {
+   "get": {
+    "operationId": "listModels",
+    "tags": [
+     "Miners"
+    ],
+    "summary": "Models seen on Testnet",
+    "description": "Models built from the miner registry snapshot only. Two sources are kept apart: activity (model names in the account's recent compute channels, read from the chain) and advertised (the model an endpoint listing claims; self-reported, not verified). A model is listed only with evidence: chain activity, or advertised by an endpoint whose ownership proof is verified and current. liveMiners is null, never 0, when the activity reading is older than 45 minutes. Ids are lower-cased; original spellings are in names. Beta: fields can still change.",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ModelList"
+        }
+       }
+      },
+      "headers": {
+       "ETag": {
+        "schema": {
+         "type": "string"
+        },
+        "description": "Send it back as If-None-Match to get 304 when nothing changed."
+       }
+      }
+     },
+     "304": {
+      "description": "Not modified since the ETag you sent."
+     },
+     "400": {
+      "description": "Unknown parameter. This route takes none.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "503": {
+      "description": "The snapshot can't be read. Retry after a minute.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/network/stats": {
+   "get": {
+    "operationId": "getNetworkStats",
+    "tags": [
+     "Network"
+    ],
+    "summary": "Testnet overview from four snapshots",
+    "description": "Four independent sections (miners, validators, vouchers, chain). Each has its own observedAt, source, stale and status; values are never merged across sources. A section whose source can't be read has status unavailable and null values. 503 only when all four are unavailable.",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/NetworkStats"
+        }
+       }
+      },
+      "headers": {
+       "ETag": {
+        "schema": {
+         "type": "string"
+        },
+        "description": "Changes only when one of the four source snapshots changes."
+       }
+      }
+     },
+     "304": {
+      "description": "Not modified since the ETag you sent."
+     },
+     "400": {
+      "description": "Unknown parameter. This route takes none.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "503": {
+      "description": "No source could be read. Retry after a minute.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/miners/{address}/health": {
+   "get": {
+    "operationId": "getMinerHealth",
+    "tags": [
+     "Miners"
+    ],
+    "summary": "Last-probe health of one miner's endpoints",
+    "description": "Per-endpoint result of the last signed-info probe, endpoint ownership, the account's capacity and the age of the proof run. connection is responded, unreachable or unknown; it is unknown when the probe is older than 8 hours. This is not an online or ready signal: ready stays false until a current readiness check exists. Beta: fields can still change.",
+    "parameters": [
+     {
+      "name": "address",
+      "in": "path",
+      "required": true,
+      "description": "SS58 account address.",
+      "schema": {
+       "type": "string",
+       "pattern": "^[1-9A-HJ-NP-Za-km-z]{47,50}$",
+       "description": "SS58 account address (prefix 42)."
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MinerHealth"
+        }
+       }
+      },
+      "headers": {
+       "ETag": {
+        "schema": {
+         "type": "string"
+        },
+        "description": "Send it back as If-None-Match to get 304 when nothing changed."
+       }
+      }
+     },
+     "304": {
+      "description": "Not modified since the ETag you sent."
+     },
+     "400": {
+      "description": "Invalid address or unknown parameter.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "Address not in the directory.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "503": {
+      "description": "The snapshot can't be read. Retry after a minute.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/pick": {
+   "get": {
+    "operationId": "pickMiner",
+    "tags": [
+     "Miners"
+    ],
+    "summary": "One miner to use now, and two spares",
+    "description": "Chooses by the same rules as Auto in the TrackingPort chat, among miners that settled a session in the last 20 minutes. Nearly equal miners are chosen at random, so two calls can differ. miner is null when nobody fits; reason says why. Beta: fields can still change.",
+    "parameters": [
+     {
+      "name": "mode",
+      "in": "query",
+      "required": false,
+      "description": "What matters most. strong: the largest model within max. fast: the compute the chain measured.",
+      "schema": {
+       "type": "string",
+       "enum": [
+        "cheap",
+        "cheap-strong",
+        "fast",
+        "fast-strong"
+       ],
+       "default": "cheap-strong"
+      }
+     },
+     {
+      "name": "model",
+      "in": "query",
+      "required": false,
+      "description": "Only this model, for example qwen/qwen3-14b.",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "max",
+      "in": "query",
+      "required": false,
+      "description": "Highest escrow in FLOP, up to 100.",
+      "schema": {
+       "type": "string",
+       "default": "3.5"
+      }
+     },
+     {
+      "name": "rate",
+      "in": "query",
+      "required": false,
+      "description": "Lowest percent of sessions opened in 24 h that settled.",
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 100,
+       "default": 85
+      }
+     },
+     {
+      "name": "settled",
+      "in": "query",
+      "required": false,
+      "description": "Lowest number of sessions settled in 24 h. A miner always needs 20 opened.",
+      "schema": {
+       "type": "integer",
+       "minimum": 0,
+       "default": 0
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Pick"
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "Invalid value or unknown parameter.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "503": {
+      "description": "The miner list can't be read. Retry after a minute.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
   }
  },
  "components": {
@@ -797,13 +1087,28 @@
        "string",
        "null"
       ],
-      "description": "Last check result: verified, unreachable, not-ready, wrong-account, wrong-network, bad-signature, signed-key-not-seen."
+      "description": "Last check result: verified, verified-ad, unreachable, not-ready, wrong-account, wrong-network, bad-signature, signed-key-not-seen."
      },
      "source": {
       "type": [
        "string",
        "null"
-      ]
+      ],
+      "description": "signed-info-proof-and-recent-ack: a signed proof from the endpoint and a recent channel. miner-account-signed-ad-and-info-proof: also an endpoint ad signed by the miner account. null: no current proof."
+     },
+     "enclaveKey": {
+      "type": "string",
+      "pattern": "^0x[0-9a-f]{64}$",
+      "description": "Enclave key the miner account signed in its endpoint ad. Only present when source is miner-account-signed-ad-and-info-proof."
+     },
+     "modelHash": {
+      "type": "string",
+      "pattern": "^0x[0-9a-f]{64}$",
+      "description": "Hash of the model the miner account signed in its endpoint ad. Only present when source is miner-account-signed-ad-and-info-proof."
+     },
+     "precision": {
+      "type": "integer",
+      "description": "Precision the miner account signed in its endpoint ad. Only present when source is miner-account-signed-ad-and-info-proof."
      }
     },
     "additionalProperties": true,
@@ -1014,6 +1319,31 @@
        "null"
       ],
       "format": "date-time"
+     },
+     "currentStatus": {
+      "type": "string",
+      "enum": [
+       "current",
+       "expired",
+       "none-published",
+       "unknown"
+      ],
+      "description": "Whether an offer is usable now. expired: not usable now. Offers were seen, but each one has expired, was used or has too few blocks left. unknown: the feed, nonces or chain time could not be checked; it doesn't mean there is no offer."
+     },
+     "current": {
+      "$ref": "#/components/schemas/CurrentOffer"
+     },
+     "offers": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "additionalProperties": true
+      },
+      "description": "Up to 8 groups by model, precision, enclave key and fee profile, each with its cheapest usable offer in eligible (or null). Empty when nonces were not checked."
+     },
+     "offersTruncated": {
+      "type": "boolean",
+      "description": "true: offers is not the full list, because groups were cut off or could not be read. It can be true while offers is empty."
      }
     },
     "additionalProperties": true
@@ -1106,19 +1436,13 @@
       "$ref": "#/components/schemas/Health"
      },
      "registration": {
-      "type": [
-       "object",
-       "null"
-      ]
+      "$ref": "#/components/schemas/Registration"
      },
      "operator": {
       "$ref": "#/components/schemas/Operator"
      },
      "readiness": {
-      "type": [
-       "object",
-       "null"
-      ]
+      "$ref": "#/components/schemas/Readiness"
      },
      "capacity": {
       "$ref": "#/components/schemas/Capacity"
@@ -1128,7 +1452,7 @@
      },
      "ready": {
       "type": "boolean",
-      "description": "false until the readiness check for a session mode is connected."
+      "description": "true only while every check passes: a published endpoint, a signed endpoint ad with its proof, active registration, a signed offer usable now for the same enclave, model and precision, and free capacity. All rows of the account must agree. false: not shown to be ready; readiness.signedOfferReason says why. Few miners have signed their endpoint, so it is false for most."
      }
     },
     "additionalProperties": true,
@@ -1150,7 +1474,8 @@
       "enum": [
        "directory",
        "live",
-       "ready"
+       "ready",
+       "usable"
       ]
      },
      "generatedAt": {
@@ -1270,7 +1595,13 @@
         },
         "ready": {
          "type": "boolean",
-         "description": "false until the readiness check for a session mode is connected."
+         "description": "true only while every check passes: a published endpoint, a signed endpoint ad with its proof, active registration, a signed offer usable now for the same enclave, model and precision, and free capacity. All rows of the account must agree. false: not shown to be ready; readiness.signedOfferReason says why. Few miners have signed their endpoint, so it is false for most."
+        },
+        "registration": {
+         "$ref": "#/components/schemas/Registration"
+        },
+        "readiness": {
+         "$ref": "#/components/schemas/Readiness"
         }
        },
        "additionalProperties": true
@@ -1290,13 +1621,16 @@
      },
      "ready": {
       "type": "boolean",
-      "description": "false until the readiness check for a session mode is connected."
+      "description": "true when at least one endpoint of this account is ready. See endpoints[].ready and endpoints[].readiness."
      },
      "dataSource": {
       "type": "string"
      },
      "stale": {
       "type": "boolean"
+     },
+     "registration": {
+      "$ref": "#/components/schemas/Registration"
      }
     },
     "additionalProperties": true,
@@ -1403,12 +1737,20 @@
         "endpointCount": {
          "type": "integer"
         },
+        "verifiedEndpointCount": {
+         "type": "integer",
+         "description": "Endpoints that passed the latest check: they answered with the session key this miner uses on chain. It does not verify who the operator is."
+        },
         "minerCount": {
          "type": "integer"
         }
        },
        "additionalProperties": true
       }
+     },
+     "minerTotal": {
+      "type": "integer",
+      "description": "Miner accounts in all matching groups."
      },
      "dataSource": {
       "type": "string"
@@ -1534,6 +1876,34 @@
       ],
       "pattern": "^[0-9]+$",
       "description": "Integer amount in planck (18 decimals), or null when unknown."
+     },
+     "producer": {
+      "type": [
+       "boolean",
+       "null"
+      ],
+      "description": "Holds a producer seat in the current session."
+     },
+     "nextProducer": {
+      "type": [
+       "boolean",
+       "null"
+      ],
+      "description": "Drawn to make blocks in the next session."
+     },
+     "finalityMember": {
+      "type": [
+       "boolean",
+       "null"
+      ],
+      "description": "In the committee that finalizes blocks."
+     },
+     "producerBannedUntil": {
+      "type": [
+       "integer",
+       "null"
+      ],
+      "description": "First session a paused producer can be drawn for again."
      }
     },
     "additionalProperties": true,
@@ -1626,6 +1996,88 @@
      "stale": {
       "type": "boolean",
       "description": "true when the snapshot is older than 15 minutes."
+     },
+     "committees": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "description": "Both committees, read at one finalized block.",
+      "properties": {
+       "block": {
+        "type": [
+         "integer",
+         "null"
+        ]
+       },
+       "blockHash": {
+        "type": "string"
+       },
+       "session": {
+        "type": [
+         "integer",
+         "null"
+        ]
+       },
+       "nextSessionAt": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "format": "date-time",
+        "description": "Start of the next session, from the slot number."
+       },
+       "nextProducers": {
+        "type": [
+         "integer",
+         "null"
+        ]
+       },
+       "finality": {
+        "type": [
+         "integer",
+         "null"
+        ],
+        "description": "Members of the finality committee."
+       }
+      },
+      "additionalProperties": true
+     },
+     "rewardPeriod": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "description": "Current block-reward period.",
+      "properties": {
+       "index": {
+        "type": [
+         "integer",
+         "null"
+        ]
+       },
+       "endBlock": {
+        "type": [
+         "integer",
+         "null"
+        ]
+       },
+       "blocksLeft": {
+        "type": [
+         "integer",
+         "null"
+        ]
+       },
+       "etaAt": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "format": "date-time",
+        "description": "Estimate from the recent block pace."
+       }
+      },
+      "additionalProperties": true
      }
     },
     "additionalProperties": true,
@@ -1799,6 +2251,1634 @@
      "v",
      "streams"
     ]
+   },
+   "ModelList": {
+    "type": "object",
+    "required": [
+     "v",
+     "network",
+     "generatedAt",
+     "liveAt",
+     "proofAt",
+     "activityFresh",
+     "total",
+     "excluded",
+     "data",
+     "dataSource",
+     "stale"
+    ],
+    "properties": {
+     "v": {
+      "type": "integer",
+      "const": 1
+     },
+     "network": {
+      "type": "string",
+      "const": "testnet"
+     },
+     "generatedAt": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "format": "date-time",
+      "description": "When the registry snapshot was built."
+     },
+     "liveAt": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "format": "date-time",
+      "description": "When chain activity was read."
+     },
+     "proofAt": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "format": "date-time",
+      "description": "When endpoint proofs were last run."
+     },
+     "activityFresh": {
+      "type": "boolean",
+      "description": "liveAt is at most 45 minutes old."
+     },
+     "total": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "excluded": {
+      "type": "object",
+      "required": [
+       "count",
+       "reason"
+      ],
+      "properties": {
+       "count": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "reason": {
+        "type": "string"
+       }
+      }
+     },
+     "data": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/ModelEntry"
+      }
+     },
+     "dataSource": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "enum": [
+       "registry-snapshot",
+       "live-fallback",
+       null
+      ]
+     },
+     "stale": {
+      "type": "boolean",
+      "description": "The registry snapshot is older than 45 minutes."
+     }
+    },
+    "additionalProperties": true
+   },
+   "ModelEntry": {
+    "type": "object",
+    "required": [
+     "id",
+     "names",
+     "evidence",
+     "activity",
+     "advertised",
+     "minersUrl"
+    ],
+    "properties": {
+     "id": {
+      "type": "string",
+      "description": "Lower-cased model name."
+     },
+     "names": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Spellings seen in the sources."
+     },
+     "evidence": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+       "type": "string",
+       "enum": [
+        "chain-activity",
+        "advertised-by-ownership-verified-endpoint"
+       ]
+      }
+     },
+     "activity": {
+      "type": "object",
+      "required": [
+       "miners",
+       "liveMiners",
+       "latestModelMiners",
+       "window",
+       "observedAt",
+       "fresh",
+       "source"
+      ],
+      "properties": {
+       "miners": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Accounts with this model in their channel activity at observedAt."
+       },
+       "liveMiners": {
+        "type": [
+         "integer",
+         "null"
+        ],
+        "minimum": 0,
+        "description": "Of those, accounts in the live view (activity no older than 45 min and at least one channel opened in 24 h). null when activity is stale."
+       },
+       "latestModelMiners": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Accounts whose most recent channel used this model."
+       },
+       "window": {
+        "type": "string",
+        "const": "24h"
+       },
+       "observedAt": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "format": "date-time"
+       },
+       "fresh": {
+        "type": "boolean"
+       },
+       "source": {
+        "type": "string",
+        "const": "chain-activity"
+       }
+      },
+      "additionalProperties": true
+     },
+     "advertised": {
+      "type": "object",
+      "required": [
+       "endpoints",
+       "miners",
+       "ownershipVerifiedEndpoints",
+       "ownershipVerifiedMiners",
+       "respondedAtLastProbeEndpoints",
+       "modelVerified",
+       "observedAt",
+       "proofAt",
+       "source"
+      ],
+      "properties": {
+       "endpoints": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Listed endpoints that advertise this model."
+       },
+       "miners": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "ownershipVerifiedEndpoints": {
+        "type": [
+         "integer",
+         "null"
+        ],
+        "minimum": 0,
+        "description": "Of those, endpoints with a current verified ownership proof. The proof covers the endpoint, not the model. null when no proof run is current."
+       },
+       "ownershipVerifiedMiners": {
+        "type": [
+         "integer",
+         "null"
+        ],
+        "minimum": 0
+       },
+       "respondedAtLastProbeEndpoints": {
+        "type": [
+         "integer",
+         "null"
+        ],
+        "minimum": 0
+       },
+       "modelVerified": {
+        "type": "boolean",
+        "const": false,
+        "description": "The model name is self-reported. No source verifies it yet."
+       },
+       "observedAt": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "format": "date-time"
+       },
+       "proofAt": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "format": "date-time"
+       },
+       "source": {
+        "type": "string",
+        "const": "registry-listing-self-reported"
+       }
+      },
+      "additionalProperties": true
+     },
+     "minersUrl": {
+      "type": "string",
+      "description": "Relative link to the miners list filtered by this model."
+     }
+    },
+    "additionalProperties": true
+   },
+   "NetworkStats": {
+    "type": "object",
+    "required": [
+     "v",
+     "network",
+     "generatedAt",
+     "stale",
+     "unavailable",
+     "miners",
+     "validators",
+     "vouchers",
+     "chain"
+    ],
+    "properties": {
+     "v": {
+      "type": "integer",
+      "const": 1
+     },
+     "network": {
+      "type": "string",
+      "const": "testnet"
+     },
+     "generatedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When this answer was put together. Each section has its own observedAt."
+     },
+     "stale": {
+      "type": "boolean",
+      "description": "At least one section is stale or unavailable."
+     },
+     "unavailable": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "miners",
+        "validators",
+        "vouchers",
+        "chain"
+       ]
+      }
+     },
+     "miners": {
+      "$ref": "#/components/schemas/NetworkMiners"
+     },
+     "validators": {
+      "$ref": "#/components/schemas/NetworkValidators"
+     },
+     "vouchers": {
+      "$ref": "#/components/schemas/NetworkVouchers"
+     },
+     "chain": {
+      "$ref": "#/components/schemas/NetworkChain"
+     }
+    },
+    "additionalProperties": true
+   },
+   "SectionStatus": {
+    "type": "string",
+    "enum": [
+     "current",
+     "stale",
+     "unavailable"
+    ]
+   },
+   "NetworkMiners": {
+    "type": "object",
+    "required": [
+     "status",
+     "directory",
+     "accounts",
+     "endpoints",
+     "live",
+     "ownershipVerifiedEndpoints",
+     "ownershipVerifiedMiners",
+     "ready",
+     "readyStatus",
+     "observedAt",
+     "liveAt",
+     "proofAt",
+     "stale",
+     "source"
+    ],
+    "properties": {
+     "status": {
+      "$ref": "#/components/schemas/SectionStatus"
+     },
+     "directory": {
+      "type": [
+       "integer",
+       "null"
+      ],
+      "minimum": 0,
+      "description": "Rows in view=directory (account plus endpoint pairs)."
+     },
+     "accounts": {
+      "type": [
+       "integer",
+       "null"
+      ],
+      "minimum": 0
+     },
+     "endpoints": {
+      "type": [
+       "integer",
+       "null"
+      ],
+      "minimum": 0
+     },
+     "live": {
+      "type": [
+       "integer",
+       "null"
+      ],
+      "minimum": 0,
+      "description": "Accounts in view=live. null when activity is stale."
+     },
+     "ownershipVerifiedEndpoints": {
+      "type": [
+       "integer",
+       "null"
+      ],
+      "minimum": 0
+     },
+     "ownershipVerifiedMiners": {
+      "type": [
+       "integer",
+       "null"
+      ],
+      "minimum": 0
+     },
+     "ready": {
+      "type": "null",
+      "description": "Not available yet. Will count view=ready once a current readiness check exists."
+     },
+     "readyStatus": {
+      "type": "string",
+      "enum": [
+       "not-available"
+      ]
+     },
+     "observedAt": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "format": "date-time"
+     },
+     "liveAt": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "format": "date-time"
+     },
+     "proofAt": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "format": "date-time"
+     },
+     "stale": {
+      "type": "boolean"
+     },
+     "source": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "enum": [
+       "registry-snapshot",
+       "live-fallback",
+       null
+      ]
+     }
+    },
+    "additionalProperties": true
+   },
+   "NetworkValidators": {
+    "type": "object",
+    "required": [
+     "status",
+     "setSize",
+     "producerSeats",
+     "head",
+     "finalityLagBlocks",
+     "observedAt",
+     "stale",
+     "source"
+    ],
+    "properties": {
+     "status": {
+      "$ref": "#/components/schemas/SectionStatus"
+     },
+     "setSize": {
+      "type": [
+       "integer",
+       "null"
+      ],
+      "minimum": 0
+     },
+     "producerSeats": {
+      "type": [
+       "integer",
+       "null"
+      ],
+      "minimum": 0
+     },
+     "head": {
+      "type": [
+       "integer",
+       "null"
+      ],
+      "minimum": 0,
+      "description": "Best block seen by the validator snapshot."
+     },
+     "finalityLagBlocks": {
+      "type": [
+       "integer",
+       "null"
+      ],
+      "minimum": 0
+     },
+     "observedAt": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "format": "date-time"
+     },
+     "stale": {
+      "type": "boolean",
+      "description": "observedAt older than 15 minutes."
+     },
+     "source": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    },
+    "additionalProperties": true
+   },
+   "NetworkVouchers": {
+    "type": "object",
+    "required": [
+     "status",
+     "streams",
+     "unit",
+     "amountPrecision",
+     "period",
+     "campaign",
+     "finalizedBlock",
+     "finalizedHash",
+     "finAt",
+     "observedAt",
+     "stale",
+     "staleReasons",
+     "source"
+    ],
+    "properties": {
+     "status": {
+      "$ref": "#/components/schemas/SectionStatus"
+     },
+     "streams": {
+      "type": "object",
+      "required": [
+       "agent",
+       "fee",
+       "block"
+      ],
+      "properties": {
+       "agent": {
+        "$ref": "#/components/schemas/VoucherStream"
+       },
+       "fee": {
+        "$ref": "#/components/schemas/VoucherStream"
+       },
+       "block": {
+        "$ref": "#/components/schemas/VoucherStream"
+       }
+      }
+     },
+     "unit": {
+      "type": "string",
+      "const": "voucher"
+     },
+     "amountPrecision": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "collector-decimal: decimal string as the voucher collector published it, not exact planck."
+     },
+     "period": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "properties": {
+       "index": {
+        "type": [
+         "integer",
+         "null"
+        ]
+       },
+       "closeBlock": {
+        "type": [
+         "integer",
+         "null"
+        ]
+       },
+       "blocksLeft": {
+        "type": [
+         "integer",
+         "null"
+        ]
+       },
+       "etaAt": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "format": "date-time"
+       },
+       "estimateStatus": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "totalGn": {
+        "type": [
+         "string",
+         "null"
+        ]
+       }
+      }
+     },
+     "campaign": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "properties": {
+       "status": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "expiresAt": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "format": "date-time"
+       }
+      }
+     },
+     "finalizedBlock": {
+      "type": [
+       "integer",
+       "null"
+      ],
+      "minimum": 0
+     },
+     "finalizedHash": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "finAt": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "format": "date-time"
+     },
+     "observedAt": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "format": "date-time"
+     },
+     "stale": {
+      "type": "boolean"
+     },
+     "staleReasons": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "source": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    },
+    "additionalProperties": true
+   },
+   "VoucherStream": {
+    "type": "object",
+    "required": [
+     "supply",
+     "holders"
+    ],
+    "properties": {
+     "supply": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "holders": {
+      "type": [
+       "integer",
+       "null"
+      ],
+      "minimum": 0
+     }
+    }
+   },
+   "NetworkChain": {
+    "type": "object",
+    "required": [
+     "status",
+     "head",
+     "finalized",
+     "finalizedStatus",
+     "check",
+     "observedAt",
+     "stale",
+     "source"
+    ],
+    "properties": {
+     "status": {
+      "$ref": "#/components/schemas/SectionStatus"
+     },
+     "head": {
+      "type": [
+       "integer",
+       "null"
+      ],
+      "minimum": 0
+     },
+     "finalized": {
+      "type": [
+       "integer",
+       "null"
+      ],
+      "minimum": 0
+     },
+     "finalizedStatus": {
+      "type": "string",
+      "enum": [
+       "observed",
+       "unknown",
+       "not-in-source"
+      ]
+     },
+     "check": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "enum": [
+       "ok",
+       "warn",
+       "bad",
+       "idle",
+       null
+      ],
+      "description": "Status-page verdict for the Testnet chain row."
+     },
+     "observedAt": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "format": "date-time"
+     },
+     "stale": {
+      "type": "boolean",
+      "description": "observedAt older than 10 minutes."
+     },
+     "source": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    },
+    "additionalProperties": true
+   },
+   "MinerHealth": {
+    "type": "object",
+    "required": [
+     "v",
+     "network",
+     "address",
+     "generatedAt",
+     "snapshotStale",
+     "proof",
+     "summary",
+     "endpoints",
+     "capacity",
+     "activity",
+     "ready",
+     "dataSource",
+     "stale"
+    ],
+    "properties": {
+     "v": {
+      "type": "integer",
+      "const": 1
+     },
+     "network": {
+      "type": "string",
+      "const": "testnet"
+     },
+     "address": {
+      "type": "string"
+     },
+     "generatedAt": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "snapshotStale": {
+      "type": "boolean"
+     },
+     "proof": {
+      "type": "object",
+      "required": [
+       "proofAt",
+       "ageSeconds",
+       "current",
+       "maxAgeSeconds"
+      ],
+      "properties": {
+       "proofAt": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "format": "date-time"
+       },
+       "ageSeconds": {
+        "type": [
+         "integer",
+         "null"
+        ],
+        "minimum": 0
+       },
+       "current": {
+        "type": "boolean"
+       },
+       "maxAgeSeconds": {
+        "type": "integer"
+       }
+      }
+     },
+     "summary": {
+      "type": "object",
+      "required": [
+       "endpoints",
+       "responded",
+       "unreachable",
+       "unknown",
+       "ownershipVerified",
+       "latestCheckAt"
+      ],
+      "properties": {
+       "endpoints": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "responded": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "unreachable": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "unknown": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "ownershipVerified": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "latestCheckAt": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "format": "date-time"
+       }
+      }
+     },
+     "endpoints": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/EndpointHealth"
+      }
+     },
+     "capacity": {
+      "$ref": "#/components/schemas/HealthCapacity"
+     },
+     "activity": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "properties": {
+       "observedAt": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "format": "date-time"
+       },
+       "fresh": {
+        "type": "boolean"
+       },
+       "status": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "opened24h": {
+        "type": [
+         "integer",
+         "null"
+        ]
+       },
+       "settled24h": {
+        "type": [
+         "integer",
+         "null"
+        ]
+       },
+       "source": {
+        "type": "string"
+       }
+      },
+      "description": "Chain channel activity. Not a health signal."
+     },
+     "ready": {
+      "type": "boolean",
+      "const": false
+     },
+     "dataSource": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "stale": {
+      "type": "boolean"
+     }
+    },
+    "additionalProperties": true
+   },
+   "EndpointHealth": {
+    "type": "object",
+    "required": [
+     "endpoint",
+     "source",
+     "advertisedModel",
+     "health",
+     "endpointOwnership",
+     "readiness",
+     "ready"
+    ],
+    "properties": {
+     "endpoint": {
+      "type": "string",
+      "format": "uri"
+     },
+     "source": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "advertisedModel": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "health": {
+      "type": "object",
+      "required": [
+       "status",
+       "connection",
+       "freshness",
+       "checkedAt",
+       "ageSeconds",
+       "latencyMs",
+       "source"
+      ],
+      "properties": {
+       "status": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "enum": [
+         "responded-at-last-probe",
+         "unreachable-at-last-probe",
+         null
+        ]
+       },
+       "connection": {
+        "type": "string",
+        "enum": [
+         "responded",
+         "unreachable",
+         "unknown"
+        ]
+       },
+       "freshness": {
+        "type": "string",
+        "enum": [
+         "current",
+         "stale",
+         "unknown"
+        ]
+       },
+       "checkedAt": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "format": "date-time"
+       },
+       "ageSeconds": {
+        "type": [
+         "integer",
+         "null"
+        ],
+        "minimum": 0
+       },
+       "latencyMs": {
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "source": {
+        "type": [
+         "string",
+         "null"
+        ]
+       }
+      }
+     },
+     "endpointOwnership": {
+      "type": "object",
+      "required": [
+       "status",
+       "verdict",
+       "freshness",
+       "checkedAt",
+       "ageSeconds",
+       "source"
+      ],
+      "properties": {
+       "status": {
+        "type": "string",
+        "enum": [
+         "verified",
+         "unverified",
+         "unknown",
+         "rejected"
+        ]
+       },
+       "verdict": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "freshness": {
+        "type": "string",
+        "enum": [
+         "current",
+         "stale",
+         "unknown"
+        ]
+       },
+       "checkedAt": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "format": "date-time"
+       },
+       "ageSeconds": {
+        "type": [
+         "integer",
+         "null"
+        ],
+        "minimum": 0
+       },
+       "source": {
+        "type": [
+         "string",
+         "null"
+        ]
+       }
+      }
+     },
+     "readiness": {
+      "type": "object",
+      "required": [
+       "infoProofReady",
+       "infoProofCheckedAt",
+       "signedOffer",
+       "directOpen"
+      ],
+      "properties": {
+       "infoProofReady": {
+        "type": [
+         "boolean",
+         "null"
+        ]
+       },
+       "infoProofCheckedAt": {
+        "type": [
+         "string",
+         "null"
+        ],
+        "format": "date-time"
+       },
+       "signedOffer": {
+        "type": [
+         "boolean",
+         "null"
+        ]
+       },
+       "directOpen": {
+        "type": [
+         "boolean",
+         "null"
+        ]
+       }
+      }
+     },
+     "ready": {
+      "type": "boolean",
+      "const": false
+     }
+    },
+    "additionalProperties": true
+   },
+   "HealthCapacity": {
+    "type": "object",
+    "required": [
+     "status",
+     "activeReservations",
+     "maxReservations",
+     "available",
+     "fitsNextOpen",
+     "unit",
+     "observedAt",
+     "ageSeconds",
+     "block",
+     "source"
+    ],
+    "properties": {
+     "status": {
+      "type": "string",
+      "enum": [
+       "observed",
+       "stale",
+       "unsupported",
+       "unknown"
+      ]
+     },
+     "activeReservations": {
+      "type": [
+       "integer",
+       "null"
+      ],
+      "minimum": 0
+     },
+     "maxReservations": {
+      "type": [
+       "integer",
+       "null"
+      ],
+      "minimum": 0
+     },
+     "available": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "fitsNextOpen": {
+      "type": [
+       "boolean",
+       "null"
+      ]
+     },
+     "unit": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "observedAt": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "format": "date-time"
+     },
+     "ageSeconds": {
+      "type": [
+       "integer",
+       "null"
+      ],
+      "minimum": 0
+     },
+     "block": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "source": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    },
+    "additionalProperties": true,
+    "description": "Account-level capacity. Values are null unless observed in a finalized block no older than 45 minutes."
+   },
+   "Registration": {
+    "type": "object",
+    "properties": {
+     "registered": {
+      "type": [
+       "boolean",
+       "null"
+      ],
+      "description": "true: registered and active at finalizedBlock. false: the chain says it is not. null: unknown, because there is no reading or the last one is more than 45 minutes old."
+     },
+     "retired": {
+      "type": [
+       "boolean",
+       "null"
+      ],
+      "description": "Whether the account has retired as a miner. null: unknown."
+     },
+     "checkedAt": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "format": "date-time",
+      "description": "When the chain was last read for this account."
+     },
+     "finalizedBlock": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "source": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "finalized-chain, or null when unknown."
+     }
+    },
+    "additionalProperties": true,
+    "description": "Miner registration on chain. It doesn't show that the miner is online or ready."
+   },
+   "CurrentOffer": {
+    "type": [
+     "object",
+     "null"
+    ],
+    "properties": {
+     "minEscrow": {
+      "type": "string",
+      "pattern": "^[0-9]+$",
+      "description": "Integer amount in planck (18 decimals)."
+     },
+     "decimals": {
+      "type": "integer"
+     },
+     "unit": {
+      "type": "string"
+     },
+     "modelHash": {
+      "type": "string"
+     },
+     "model": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "precision": {
+      "type": "integer"
+     },
+     "enclaveKey": {
+      "type": "string"
+     },
+     "feeProfile": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "maxTurns": {
+      "type": "integer"
+     },
+     "maxDurationBlocks": {
+      "type": "string"
+     },
+     "capacityHint": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "expiryBlock": {
+      "type": "string"
+     },
+     "validUntil": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Estimated from the chain's own block time, with a margin of 100 blocks before expiryBlock."
+     },
+     "checkedBlock": {
+      "type": "integer"
+     },
+     "source": {
+      "type": "string"
+     },
+     "verification": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": true,
+    "description": "The cheapest signed offer usable now. Not a quote: fetch and verify the offer yourself before funding a channel."
+   },
+   "Readiness": {
+    "type": [
+     "object",
+     "null"
+    ],
+    "properties": {
+     "signedOffer": {
+      "type": [
+       "boolean",
+       "null"
+      ],
+      "description": "true: every check passed. false: the evidence says no. null: something is missing or too old."
+     },
+     "signedOfferReason": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "enum": [
+       "endpoint-unverified",
+       "not-registered",
+       "registration-unverified",
+       "model-identity-unknown",
+       "no-signed-offer",
+       "offer-unknown",
+       "offer-nonce-unchecked",
+       "chain-time-unknown",
+       "offer-expiring",
+       "no-matching-offer",
+       "capacity-unknown",
+       "capacity-full",
+       "stale-evidence",
+       "account-rows-disagree",
+       null
+      ],
+      "description": "The first check that did not pass. null when signedOffer is true. offer-expiring: the matching offers are not usable now, because they expired, were used or have too few blocks left. account-rows-disagree: the rows of this account carry different registration, terms or capacity. Missing while dataSource is live-fallback."
+     },
+     "directOpen": {
+      "type": [
+       "boolean",
+       "null"
+      ],
+      "description": "Always null: direct opens are not checked."
+     },
+     "checkedAt": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "format": "date-time",
+      "description": "Time of the oldest input used. null unless signedOffer is true."
+     },
+     "expiresAt": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "format": "date-time",
+      "description": "Ready ends at this time: 5 minutes after checkedAt, or when the offer stops being usable if that is sooner. null unless signedOffer is true."
+     },
+     "offer": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "properties": {
+       "minEscrow": {
+        "type": "string",
+        "pattern": "^[0-9]+$",
+        "description": "Integer amount in planck (18 decimals)."
+       },
+       "decimals": {
+        "type": "integer"
+       },
+       "unit": {
+        "type": "string"
+       },
+       "modelHash": {
+        "type": "string"
+       },
+       "model": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "precision": {
+        "type": "integer"
+       },
+       "enclaveKey": {
+        "type": "string"
+       },
+       "feeProfile": {
+        "type": [
+         "integer",
+         "null"
+        ]
+       },
+       "maxTurns": {
+        "type": "integer"
+       },
+       "maxDurationBlocks": {
+        "type": "string"
+       },
+       "capacityHint": {
+        "type": [
+         "integer",
+         "null"
+        ]
+       },
+       "expiryBlock": {
+        "type": "string"
+       },
+       "validUntil": {
+        "type": "string",
+        "format": "date-time",
+        "description": "Estimated from the chain's own block time, with a margin of 100 blocks before expiryBlock."
+       }
+      },
+      "additionalProperties": true,
+      "description": "The signed offer this status uses: the cheapest one usable now for the endpoint's enclave, model and precision. null unless signedOffer is true. Not a quote."
+     },
+     "infoProofReady": {
+      "type": [
+       "boolean",
+       "null"
+      ],
+      "description": "The endpoint said it was ready in its last signed info proof. This alone doesn't make a miner ready."
+     },
+     "infoProofCheckedAt": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "format": "date-time"
+     },
+     "infoProofSource": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    },
+    "additionalProperties": true,
+    "description": "Why a miner is or isn't ready."
+   },
+   "PickedMiner": {
+    "type": "object",
+    "properties": {
+     "address": {
+      "type": "string"
+     },
+     "endpoint": {
+      "type": "string",
+      "format": "uri"
+     },
+     "model": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "minEscrow": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "Planck, 18 decimals. null: unknown, not free."
+     },
+     "minEscrowFlop": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "The same in FLOP."
+     },
+     "minEscrowSource": {
+      "type": "string",
+      "enum": [
+       "operator-list",
+       "paid-on-chain-6h",
+       "unknown"
+      ]
+     },
+     "minEscrowList": {
+      "type": "string"
+     },
+     "successRate24h": {
+      "type": "integer",
+      "description": "Percent of sessions opened in 24 h that settled."
+     },
+     "opened24h": {
+      "type": "integer"
+     },
+     "settled24h": {
+      "type": "integer"
+     },
+     "latest": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "description": "Its latest sessions, about 20, opened over 30 minutes ago.",
+      "properties": {
+       "opened": {
+        "type": "integer"
+       },
+       "settled": {
+        "type": "integer"
+       }
+      }
+     },
+     "lastSettledMinutes": {
+      "type": "integer"
+     },
+     "gflops": {
+      "type": [
+       "number",
+       "null"
+      ],
+      "description": "Compute the chain measured, GFLOP/s."
+     }
+    }
+   },
+   "Pick": {
+    "type": "object",
+    "properties": {
+     "v": {
+      "const": 1
+     },
+     "network": {
+      "const": "testnet"
+     },
+     "generatedAt": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "format": "date-time"
+     },
+     "ageSeconds": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "stale": {
+      "type": "boolean"
+     },
+     "request": {
+      "type": "object"
+     },
+     "miner": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/PickedMiner"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "reason": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "enum": [
+       "list-too-old",
+       "no-working-miner",
+       "no-miner-for-model",
+       "too-few-sessions",
+       "no-miner-at-rate",
+       "no-miner-within-max",
+       "no-speed-figures",
+       null
+      ]
+     },
+     "backups": {
+      "type": "array",
+      "maxItems": 2,
+      "items": {
+       "$ref": "#/components/schemas/PickedMiner"
+      }
+     },
+     "considered": {
+      "type": "object",
+      "properties": {
+       "listed": {
+        "type": "integer"
+       },
+       "working": {
+        "type": "integer"
+       }
+      }
+     },
+     "priceLists": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    }
    }
   }
  }

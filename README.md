@@ -7,6 +7,7 @@ TrackingPort is an independent community site. It is not run by or affiliated wi
 - Docs: <https://flop.trackingport.com/developers>
 - API reference, with a form to try each route: <https://flop.trackingport.com/developers/reference>
 - OpenAPI 3.1: <https://flop.trackingport.com/api/openapi.json> (a copy is in [`openapi.json`](openapi.json))
+- Short text for AI agents: <https://flop.trackingport.com/llms.txt>
 - Questions and listing requests: [flop-labs/network#1884](https://github.com/flop-labs/network/issues/1884)
 
 ## Quick start
@@ -20,32 +21,152 @@ curl -s 'https://flop.trackingport.com/api/v1/validators/5CoLzufJLSabdjsPJn7pCSu
 
 # Live miners whose endpoint passed the signed check
 curl -s --compressed 'https://flop.trackingport.com/api/v1/miners?view=live&verification=verified&limit=20'
+
+# Miners with a usable signed offer and free capacity right now
+curl -s --compressed 'https://flop.trackingport.com/api/v1/miners?view=usable&limit=20'
+
+# One miner to use now, and up to two spares
+curl -s 'https://flop.trackingport.com/api/v1/pick?mode=cheap&model=qwen/qwen3-8b&max=3.5'
 ```
 
 ## Routes
 
 | Route | What it returns |
 | --- | --- |
-| `GET /api/v1/miners` | Miners and their session endpoints. Filters: `view`, `model`, `operator`, `verification`, `offer`, `capacity`, `maxMinEscrow`. Paged with `limit` (1–100) and `cursor`. |
+| `GET /api/v1/miners` | Miners and their session endpoints. Filters: `view` (`directory`, `live`, `ready`, `usable`), `model`, `operator`, `verification`, `offer`, `capacity`, `maxMinEscrow`. Paged with `limit` (1–100) and `cursor`. |
 | `GET /api/v1/miners/{address}` | One miner account: activity, every known endpoint, terms, capacity. |
 | `GET /api/v1/miners/{address}/offers` | The signed-offer summary for one miner. |
-| `GET /api/v1/operators` | Miners grouped by operator (names are self-reported). |
+| `GET /api/v1/miners/{address}/health` | Beta. The last probe of each endpoint of one miner. It doesn't say whether the miner is ready now. |
+| `GET /api/v1/pick` | Beta. One miner to use now and up to two spares. Parameters: `mode`, `model`, `max`, `rate`, `settled`. See [Pick a miner](#pick-a-miner). |
+| `GET /api/v1/models` | Beta. Models seen on Testnet, with the number of miners for each. |
+| `GET /api/v1/operators` | Miners grouped by operator, most miners first (names are self-reported). Text search with `q`. Paged with `limit` (1–100) and `cursor`. See [Operators](#operators). |
 | `GET /api/v1/validators` | Validators. Filters: `state`, `version`, `inSet`, `activeSet`, `jailed`. `sort` by `state`, `version`, `blocks`, `share`, `balance` or `stake`. Paged with `limit` (1–500) and `cursor`. |
 | `GET /api/v1/validators/{address}` | One validator. |
 | `GET /api/v1/validators/balances` | Free, reserved and frozen balance of every validator. |
 | `GET /api/vouchers` | Testnet voucher streams toward the genesis airdrop (beta). |
+| `GET /api/v1/network/stats` | Beta. Testnet totals in four sections: miners, validators, vouchers and chain. |
+
+## Pick a miner
+
+`GET /api/v1/pick` chooses among miners that settled a session in the last 20 minutes, by the same rules as Auto in the [chat](https://flop.trackingport.com/chat).
+
+| Parameter | Meaning |
+| --- | --- |
+| `mode` | `cheap`, `cheap-strong` (default), `fast` or `fast-strong`. "strong" takes the largest model within `max`; "fast" uses the compute the chain measured. |
+| `model` | Only this model, e.g. `qwen/qwen3-14b`. Ids are in `/api/v1/models`. |
+| `max` | Highest escrow in FLOP. Default 3.5. |
+| `rate` | Lowest percent of sessions opened in 24 hours that settled. Default 85. |
+| `settled` | Lowest number of sessions settled in 24 hours. Default 0; a miner always needs 20 opened. |
+
+```js
+const res = await fetch("https://flop.trackingport.com/api/v1/pick?mode=cheap&max=3.5");
+const { miner, reason, backups } = await res.json();
+if (!miner) console.log("No miner fits:", reason);
+else console.log(miner.endpoint, miner.model, miner.minEscrowFlop, "spares:", backups.length);
+```
+
+An answer from December 22, 2026, with `backups` and some fields left out:
+
+```json
+{
+  "v": 1,
+  "network": "testnet",
+  "generatedAt": "2026-12-22T17:37:11.130Z",
+  "ageSeconds": 461,
+  "stale": false,
+  "miner": {
+    "address": "5Euw9SJ2a6B3LL7mFq1KyxfpdvYu6an6AvaXfJLbZ1mUUVfG",
+    "endpoint": "https://flop-miner-03.romansoninvest.com",
+    "model": "qwen/qwen3-8b",
+    "minEscrow": "3322000000000000000",
+    "minEscrowFlop": "3.322",
+    "minEscrowSource": "paid-on-chain-6h",
+    "successRate24h": 91,
+    "opened24h": 159,
+    "settled24h": 144
+  },
+  "reason": null
+}
+```
+
+- `miner` is `null` when nobody fits, and `reason` says why, e.g. `no-miner-within-max`. Don't fall back to an old answer.
+- Nearly equal miners are chosen at random, so two calls can differ. Ask again before each new session.
+- If a session fails, use `backups` in order, or ask again.
+- `minEscrow: null` means the price is unknown, not free.
+- The figures describe the past and promise nothing. Verify the endpoint's signed info proof and the price before you sign.
+
+## Operators
+
+```sh
+curl -s 'https://flop.trackingport.com/api/v1/operators?limit=1'
+```
+
+`total` is the number of matching groups and `minerTotal` the number of miner accounts in them. In each group:
+
+| Field | Meaning |
+| --- | --- |
+| `name`, `postedBy` | What the operator posted. `identity` is always `unverified`. |
+| `minerCount`, `minerAddresses` | The miner accounts in the group. |
+| `endpointCount` | Known endpoints. |
+| `verifiedEndpointCount` | Endpoints that passed the latest check: they answered with the session key this miner uses on chain. It does not verify who the operator is. |
+
+## Validators and vouchers
+
+```sh
+# Validators drawn to make blocks in the next session are the rows with "nextProducer": true
+curl -s --compressed 'https://flop.trackingport.com/api/v1/validators?limit=500'
+
+# Voucher streams, the current reward period and per-miner balances
+curl -s --compressed 'https://flop.trackingport.com/api/vouchers'
+
+# Only the totals
+curl -s 'https://flop.trackingport.com/api/v1/network/stats'
+```
+
+- Validator rows: `producer` holds a producer seat this session, `nextProducer` in the next one, and `finalityMember` is in the committee that finalizes blocks. `null` means unknown.
+- The validator list also has `committees` (with `nextSessionAt`) and `rewardPeriod` (with `blocksLeft` and an estimated `etaAt`).
+- There can be more than 500 validators, so follow `nextCursor`.
+- Vouchers: `streams` has `agent`, `fee` and `block`, each with `supply` and `holders`. `period` is the current reward period. `miners` maps an address to `[fee, block]` vouchers; it covers part of the accounts, not all holders.
+- The same data as pages: [validators](https://flop.trackingport.com/validators) and [miners](https://flop.trackingport.com/miners).
+
+## List your miner
+
+Your miner must be running and ready to serve. Never enter a seed phrase or private key.
+
+1. Open [flop.trackingport.com/miners/submit](https://flop.trackingport.com/miners/submit) and enter the miner account (SS58) and its public HTTPS address. Or post both in [flop-labs/network#1884](https://github.com/flop-labs/network/issues/1884).
+2. The site asks that address to sign a fresh random challenge with its session key (`POST /session/info-proof`), and checks that the miner account used that key on chain. The miner is listed once it answers correctly.
+3. Endpoints are checked again about every 2 hours. `endpointOwnership` shows the result.
+
+**Ready** is stricter than listed or verified. A miner is Ready only while all of these pass:
+
+- active registration on chain;
+- an endpoint verified from an advertisement signed by the miner account. On the submit page, also sign the message with that account; the signature counts for 7 days;
+- a signed offer that is usable now, for the same enclave, model and precision;
+- free capacity for the next session.
+
+Every input must be under 5 minutes old, so a miner can leave the list and come back, and the list can be empty. An empty list doesn't mean no miner can accept a session: `view=usable` lists miners with a proven session key, a usable signed offer and free capacity that don't pass every Ready check, mostly because they haven't signed their address. Without that signature, someone else could run the address, pass your chat on to the miner and read it. To see the first check that didn't pass, read `endpoints[].readiness.signedOfferReason` in `/api/v1/miners/{address}`, e.g. `endpoint-unverified`, `no-signed-offer` or `capacity-full`.
+
+## Chat
+
+[flop.trackingport.com/chat](https://flop.trackingport.com/chat) is a chat with FLOP Testnet miners. Its code isn't in this repository.
+
+- Each answer is paid from your own wallet, straight to the miner. It works with Talisman, SubWallet or the polkadot.js extension.
+- Auto picks the miner: cheapest or fastest, with or without preferring a stronger model, above a success rate you set. You can also choose a miner yourself.
+- "Sign once" sets a budget, so you don't confirm every question.
+- If a miner never answers, the escrow is refunded after the channel expires. The [refunds page](https://flop.trackingport.com/refunds) checks any wallet.
+- The site relays the requests, so it can see your question and the answer. After you connect a wallet and sign, your chats are saved on the site. They are encrypted with a key the site holds, so its operator can technically read them. You can turn saving off in Settings.
 
 ## Things to know
 
-- Amounts are integer strings in planck, 18 decimals: `"480000000000000000"` is 0.48 FLOP. Parse them as big integers.
+- Amounts are integer strings in planck, 18 decimals: `"480000000000000000"` is 0.48 FLOP. Parse them as big integers. Voucher totals are the exception: decimal strings of vouchers in `/api/v1/network/stats`, plain numbers in `/api/vouchers`.
 - Times are UTC, ISO 8601. Each answer says when its inputs were read (`generatedAt`, `liveAt`, `proofAt`, `balanceAt`, `versionsAt`). `stale: true` means a source is behind.
 - Validator data is read by TrackingPort's own node about every 5 minutes, over the last 600 blocks. `share` is blocks produced divided by blocks expected: `1` is as expected, `1.12` is 112%.
-- Miner pages come from a snapshot rebuilt about every 20 minutes. If `generatedAt` changes while you page, start again from the first page.
-- Answers are cached for 60 seconds. `/api/v1/miners/{address}`, its `/offers`, `/api/v1/validators` and `/api/v1/validators/{address}` send an `ETag`: send it back as `If-None-Match` and an unchanged answer is a `304`.
+- Miner pages come from a snapshot rebuilt about every 10 minutes. If `generatedAt` changes while you page, start again from the first page.
+- Answers are cached for 60 seconds, except `/api/v1/pick`, which isn't cached; please don't poll it faster than that. `/api/v1/miners/{address}`, its `/offers` and `/health`, `/api/v1/models`, `/api/v1/network/stats`, `/api/v1/validators` and `/api/v1/validators/{address}` send an `ETag`: send it back as `If-None-Match` and an unchanged answer is a `304`.
 - Unknown parameters are refused with `400`, so don't add cache-busting parameters.
 - Cross-origin `GET` and `HEAD` are allowed, so a web page can call the API directly.
 - Python's built-in `urllib` must send its own `User-Agent`: the default `Python-urllib/3.x` is refused by the site's firewall. `requests` and `httpx` work as they are.
-- A miner's `terms.signedOffer` is the last offer seen, not a quote. Fetch and verify the signed offer from the miner before funding a channel.
+- A miner's `terms.signedOffer` is the last offer seen, not a quote. Fetch and verify the signed offer from the miner before funding a channel. `offer=current` keeps only miners with an offer that is usable now.
 - Missing observations are `null` or `"unknown"`, never a made-up zero.
 
 ## Examples
@@ -56,6 +177,7 @@ Each runs as is, with no API key.
 | --- | --- |
 | [`examples/js/validators.mjs`](examples/js/validators.mjs) | Top block producers, and one validator's row (Node 18+) |
 | [`examples/js/miners.mjs`](examples/js/miners.mjs) | Every verified live miner for a model, across all pages |
+| [`examples/js/pick.mjs`](examples/js/pick.mjs) | One miner to use now and up to two spares, with price and success rate |
 | [`examples/js/watch-validator.mjs`](examples/js/watch-validator.mjs) | Prints a line when a validator's state, blocks or version change, using `ETag` |
 | [`examples/python/validators.py`](examples/python/validators.py) | Validators by state and version, standard library only |
 | [`examples/python/miners.py`](examples/python/miners.py) | Verified miners with a signed offer, cheapest first (`pip install requests`) |
@@ -69,7 +191,7 @@ The OpenAPI file also works with Postman, Swagger UI and client generators such 
 
 ## Changes
 
-The API is versioned in the path (`/api/v1/...`). Fields may be added without notice; a field won't be removed or change meaning within `v1`. `/api/vouchers` is beta and can still change.
+The API is versioned in the path (`/api/v1/...`). Fields may be added without notice; a field won't be removed or change meaning within `v1`. `/api/vouchers`, `/api/v1/pick`, `/api/v1/models`, `/api/v1/network/stats` and `/api/v1/miners/{address}/health` are beta and can still change.
 
 ## License
 
