@@ -147,7 +147,7 @@
       "name": "maxMinEscrow",
       "in": "query",
       "required": false,
-      "description": "Maximum minEscrow in FLOP, e.g. 3.45. Compares with the last observed offer, which may have expired. With offer=current it compares with offers usable now.",
+      "description": "Maximum minEscrow in FLOP, e.g. 3.45. Compares with the last observed offer, which may have expired. With offer=current, view=ready or view=usable it compares with offers usable now.",
       "schema": {
        "type": "string",
        "pattern": "^[0-9]+(\\.[0-9]+)?$"
