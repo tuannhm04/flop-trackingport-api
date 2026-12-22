@@ -5,7 +5,7 @@ const model = process.argv[2] || "";
 
 let cursor = null, generatedAt = null;
 const rows = [];
-do {
+for (;;) {
   const q = new URLSearchParams({ view: "live", verification: "verified", limit: "100" });
   if (model) q.set("model", model);
   if (cursor) q.set("cursor", cursor);
@@ -17,7 +17,8 @@ do {
   generatedAt = page.generatedAt;
   rows.push(...page.data);
   cursor = page.nextCursor;
-} while (cursor);
+  if (!cursor) break;
+}
 
 console.log(`${rows.length} verified live miners${model ? " serving " + model : ""} (snapshot ${generatedAt})`);
 for (const m of rows.slice(0, 20)) {
