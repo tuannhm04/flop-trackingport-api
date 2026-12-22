@@ -22,8 +22,18 @@ def get(path):
         raise SystemExit("%s: HTTP %d %s" % (path, e.code, e.read().decode()[:200]))
 
 
-page = get("/api/v1/validators?limit=500")
-rows = page["data"]
+rows, cursor, generated = [], None, None
+while True:
+    page = get("/api/v1/validators?limit=500" + ("&cursor=" + cursor if cursor else ""))
+    if generated and page["generatedAt"] != generated:  # the snapshot changed while paging: start again
+        rows, cursor, generated = [], None, None
+        continue
+    generated = page["generatedAt"]
+    rows += page["data"]
+    cursor = page["nextCursor"]
+    if not cursor:
+        break
+
 print("Snapshot %s, head #%s, %d validators%s" % (page["generatedAt"], page["head"], page["total"], " (stale)" if page["stale"] else ""))
 print("By state:  ", dict(collections.Counter(v["state"] for v in rows)))
 print("By version:", dict(collections.Counter(v["version"] or "unknown" for v in rows).most_common(5)))
