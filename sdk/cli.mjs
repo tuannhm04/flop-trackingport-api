@@ -108,7 +108,7 @@ async function run({ command, address, values }, api) {
     if (asJson) json(p);
     else if (!p.miner) out("No miner fits: " + (Object.hasOwn(REASONS, p.reason) ? REASONS[p.reason] : clean(p.reason)) + "\n" + rules);
     else {
-      table(["", "MIN ESCROW", "MODEL", "ACCEPTED 6H", "SETTLED 24H", "ADDRESS", "ENDPOINT"], [p.miner, ...p.backups].map((m, i) => [i ? "spare" : "use", m.minEscrowFlop ?? "unknown", m.model ?? "unknown", m.direct6h?.opened ? `${m.direct6h.accepted}/${m.direct6h.opened}` : "unknown", `${m.successRate24h}% of ${m.opened24h}`, m.address, m.endpoint]));
+      table(["", "MIN ESCROW", "MODEL", "ACCEPTED 6H", "SETTLED 24H", "ADDRESS", "ENDPOINT"], [p.miner, ...p.backups].map((m, i) => [i ? "spare" : "use", m.minEscrowFlop ?? (m.likelyEscrowFlop ? "about " + m.likelyEscrowFlop : "unknown"), m.model ?? "unknown", m.direct6h?.opened ? `${m.direct6h.accepted}/${m.direct6h.opened}` : "unknown", `${m.successRate24h}% of ${m.opened24h}`, m.address, m.endpoint]));
       out(`\n${rules} Minimum escrow in FLOP.\nList is ${Math.round(p.ageSeconds / 60)} min old${p.stale ? ", out of date" : ""}. Ask again before each session.`);
       if (p.miner.minEscrowFlop == null) out("Careful: the price of the chosen miner is unknown, so it may be above your --max. Ask the miner first.");
     }
