@@ -9,7 +9,7 @@
    "name": "Questions and listing requests",
    "url": "https://github.com/flop-labs/network/issues/1884"
   },
-  "x-site-version": "v93",
+  "x-site-version": "v94",
   "x-updated": "2026-12-24"
  },
  "servers": [
@@ -1039,7 +1039,7 @@
       "name": "rate",
       "in": "query",
       "required": false,
-      "description": "Lowest success rate in percent: sessions accepted of those opened without a signed offer in 6 hours when the miner had 5 or more (direct6h), otherwise sessions settled of those opened in 24 hours.",
+      "description": "Lowest success rate in percent: sessions accepted of those opened without a signed offer in 6 hours when the miner had 5 or more (direct6h), otherwise sessions settled of those opened in 24 hours. Of the sessions it accepted, that rate less 20 points and at least half must have settled; sessions left hanging count as not settled.",
       "schema": {
        "type": "integer",
        "minimum": 1,

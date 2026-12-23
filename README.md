@@ -1,6 +1,6 @@
 # TrackingPort API for FLOP Testnet (unofficial)
 
-Documents site v93, updated 2026-12-24. The site shows its own version at the bottom of each page.
+Documents site v94, updated 2026-12-24. The site shows its own version at the bottom of each page.
 
 Free, read-only JSON about FLOP Testnet miners, validators and vouchers, served by [flop.trackingport.com](https://flop.trackingport.com). No key or sign-up.
 
@@ -93,6 +93,7 @@ This route and Auto in the [chat](https://flop.trackingport.com/chat) follow the
 
 - Overloaded miners are left out, because they still say they are ready: 35 or more accepted sessions, opened in the last hour, not finished (`unfinished1h`), or 85% of the compute the chain measured held by open sessions (`load.used`). Both fields are in `/api/miners` and in the answer of this route.
 - A miner whose latest sessions, about 20, settled at more than 20 points below `rate` is left out too, whatever its other figures say. One whose 24-hour share is that far below comes after the others.
+- A miner that accepts sessions and then leaves them hanging is left out: of the sessions it accepted (`direct6h`), `rate` less 20 points, and at least half, must have settled.
 - Miners seen accepting come first. A miner with 5 or more sessions in `direct6h` is judged by the share it accepted, others by the share settled in 24 hours.
 - Among those, a miner that often takes over a minute to accept is chosen only when there is no other. At nearly the same price, the most reliable and quickest to accept win.
 - The price is the minimum the miner signs in its own offers, from the offer feed or from offers used on chain, whichever is newer (`offerEscrow` in `/api/miners`, kept for 6 hours). An operator's published price counts when it is higher. Without either, it is the lowest amount paid at least 3 times in 6 hours (`paidEscrow6h`). Failing that too, `/api/miners` may carry an estimate (`likelyEscrow`). A session opened with less than a miner asks is often refused, and the opening fee is lost.
@@ -202,7 +203,7 @@ Every input must be under 5 minutes old, so a miner can leave the list and come 
 [flop.trackingport.com/chat](https://flop.trackingport.com/chat) is a chat with FLOP Testnet miners. Its code isn't in this repository.
 
 - Each answer is paid from your own wallet, straight to the miner. It works with Talisman, SubWallet or the polkadot.js extension.
-- Auto picks the miner: cheapest or fastest, with or without preferring a stronger model, above a success rate you set. You can also choose a miner yourself. Just before paying, the page asks the miner if it is ready; if not, nothing is paid.
+- Auto picks the miner: cheapest or fastest, with or without preferring a stronger model, above a success rate you set. You can also choose a miner yourself. Just before paying, the page asks the miner if it is ready; if not, nothing is paid. When the miner has signed its price beforehand, the session opens with that offer at once; otherwise the miner has to accept it first.
 - "Sign once" sets a budget, so you don't confirm every question.
 - "Priority" in Settings adds an amount you choose (0.01 to 1 FLOP) to each question's payment, so that it usually waits less when the network is busy. It is off unless you turn it on.
 - The chat remembers lasting things you say about yourself, in your own words, and sends them with later questions on the same subject. You see each one under your question and can undo it, or turn memory off.
