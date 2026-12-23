@@ -922,7 +922,7 @@
      "Miners"
     ],
     "summary": "One miner to use now, and two spares",
-    "description": "Chooses among miners that settled a session in the last 20 minutes. Nearly equal miners are chosen at random, so two calls can differ. miner is null when nobody fits; reason says why. Beta: fields can still change.",
+    "description": "Chooses by the same rules as Auto in the TrackingPort chat, among miners that settled a session in the last 20 minutes. Miners seen to accept sessions opened without a signed offer come first. Nearly equal miners are chosen at random, so two calls can differ. miner is null when nobody fits; reason says why. Beta: fields can still change.",
     "parameters": [
      {
       "name": "mode",
@@ -963,7 +963,7 @@
       "name": "rate",
       "in": "query",
       "required": false,
-      "description": "Lowest percent of sessions opened in 24 h that settled.",
+      "description": "Lowest success rate in percent: sessions accepted of those opened without a signed offer in 6 hours when the miner had 5 or more (direct6h), otherwise sessions settled of those opened in 24 hours.",
       "schema": {
        "type": "integer",
        "minimum": 1,
@@ -3780,10 +3780,12 @@
      "minEscrowSource": {
       "type": "string",
       "enum": [
+       "signed-offer",
        "operator-list",
        "paid-on-chain-6h",
        "unknown"
-      ]
+      ],
+      "description": "signed-offer: the newest minimum in the miner's own signed offers, from the offer feed or from offers used on chain, kept for 6 hours. operator-list: its operator's list, used when higher. paid-on-chain-6h: the lowest escrow it was paid several times in 6 hours, only when it asks nowhere; it can be out of date."
      },
      "minEscrowList": {
       "type": "string"
@@ -3822,6 +3824,31 @@
        "null"
       ],
       "description": "Compute the chain measured, GFLOP/s."
+     },
+     "direct6h": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "description": "Sessions opened without a signed offer in 6 hours, null below 5: opened (accepted or run out), accepted, ended after that, settled.",
+      "properties": {
+       "opened": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "accepted": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "ended": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "settled": {
+        "type": "integer",
+        "minimum": 0
+       }
+      }
      }
     }
    },

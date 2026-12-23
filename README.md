@@ -82,14 +82,19 @@ The client keeps each answer for 60 seconds, as the API does, except `pick`, whi
 
 `GET /api/v1/pick` chooses among miners that settled a session in the last 20 minutes.
 
-A session opened without a signed offer waits until the miner accepts it, and some miners rarely do. `GET /api/miners` shows this per miner as `direct6h`: of the sessions opened that way over 6 hours, how many were decided (`opened`), accepted (`accepted`), ended after that (`ended`) and settled (`settled`). The field is missing when nobody opened one: unknown, not zero. The [chat](https://flop.trackingport.com/chat) uses it to choose; this route does not yet.
+A session opened without a signed offer waits until the miner accepts it, and some miners rarely do. `GET /api/miners` shows this per miner as `direct6h`: of the sessions opened that way over 6 hours, how many were decided (`opened`), accepted (`accepted`), ended after that (`ended`) and settled (`settled`). The field is missing when nobody opened one: unknown, not zero.
+
+This route and Auto in the [chat](https://flop.trackingport.com/chat) follow the same rules:
+
+- Miners seen accepting come first. A miner with 5 or more sessions in `direct6h` is judged by the share it accepted, others by the share settled in 24 hours.
+- The price is the minimum the miner signs in its own offers, from the offer feed or from offers used on chain, whichever is newer (`offerEscrow` in `/api/miners`, kept for 6 hours). An operator's published price counts when it is higher. Without either, it is the lowest amount paid at least 3 times in 6 hours. A session opened with less than a miner asks is often refused, and the opening fee is lost.
 
 | Parameter | Meaning |
 | --- | --- |
 | `mode` | `cheap`, `cheap-strong` (default), `fast` or `fast-strong`. "strong" takes the largest model within `max`; "fast" uses the compute the chain measured. |
 | `model` | Only this model, e.g. `qwen/qwen3-14b`. Ids are in `/api/v1/models`. |
 | `max` | Highest escrow in FLOP. Default 3.5. |
-| `rate` | Lowest percent of sessions opened in 24 hours that settled. Default 85. |
+| `rate` | Lowest success rate in percent: sessions accepted when `direct6h` has 5 or more, otherwise sessions settled of those opened in 24 hours. Default 85. |
 | `settled` | Lowest number of sessions settled in 24 hours. Default 0; a miner always needs 20 opened. |
 
 ```js
@@ -126,6 +131,7 @@ An answer from December 22, 2026, with `backups` and some fields left out:
 - `miner` is `null` when nobody fits, and `reason` says why, e.g. `no-miner-within-max`. Don't fall back to an old answer.
 - Nearly equal miners are chosen at random, so two calls can differ. Ask again before each new session.
 - If a session fails, use `backups` in order, or ask again.
+- `minEscrowSource` is `signed-offer`, `operator-list` or `paid-on-chain-6h`.
 - `minEscrow: null` means the price is unknown, not free.
 - The figures describe the past and promise nothing. Verify the endpoint's signed info proof and the price before you sign.
 
