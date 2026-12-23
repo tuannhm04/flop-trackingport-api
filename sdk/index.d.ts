@@ -1,0 +1,32 @@
+export declare const VERSION: string;
+export type Mode = "cheap" | "cheap-strong" | "fast" | "fast-strong";
+export interface Offer { minEscrow: string; model?: string | null; maxTurns?: number; maxDurationBlocks?: string; expiryBlock?: string; validUntil?: string | null; [field: string]: unknown }
+export interface Miner { address: string; endpoint: string | null; ready: boolean; advertisedModel?: string | null; activity?: { settled24h?: number; opened24h?: number; [field: string]: unknown } | null; readiness?: { offer?: Offer | null; [field: string]: unknown } | null; terms?: { current?: Offer | null; [field: string]: unknown } | null; [field: string]: unknown }
+export interface MinerPage { generatedAt: string; total: number; nextCursor: string | null; stale?: boolean; data: Miner[]; [field: string]: unknown }
+export interface MinerRows { generatedAt: string; stale: boolean; /** Pages came from two readings of the network. */ mixed: boolean; /** false when maxPages cut the list. */ complete: boolean; data: Miner[] }
+export interface PickedMiner { address: string; endpoint: string; model: string | null; minEscrow: string | null; minEscrowFlop: string | null; successRate24h: number; opened24h: number; settled24h: number; [field: string]: unknown }
+export interface Pick { generatedAt: string; ageSeconds: number; stale: boolean; miner: PickedMiner | null; reason: string | null; backups: PickedMiner[]; [field: string]: unknown }
+export interface PriceFilter { model?: string; /** Highest minimum escrow, in FLOP. */ max?: string | number }
+type Query = Record<string, string | number | boolean | null | undefined>;
+type Json = Record<string, any>;
+export interface Client {
+  miners(filters?: Query): Promise<MinerPage>;
+  allMiners(filters?: Query, options?: { maxPages?: number }): Promise<MinerRows>;
+  ready(filter?: PriceFilter): Promise<MinerRows>;
+  usable(filter?: PriceFilter): Promise<MinerRows>;
+  cheapest(filter?: PriceFilter): Promise<MinerRows>;
+  pick(options?: PriceFilter & { mode?: Mode; rate?: number; settled?: number }): Promise<Pick>;
+  miner(address: string): Promise<Json>;
+  offers(address: string): Promise<Json>;
+  health(address: string): Promise<Json>;
+  models(): Promise<Json>;
+  operators(filters?: Query): Promise<Json>;
+  validators(filters?: Query): Promise<Json>;
+  validator(address: string): Promise<Json>;
+  stats(): Promise<Json>;
+  vouchers(): Promise<Json>;
+}
+export declare class ApiError extends Error { status: number; url: string; retryAfter: number | null }
+export declare function formatFlop(planck: string | number | bigint | null | undefined): string | null;
+export declare function currentOffer(miner: Miner): Offer | null;
+export declare function createClient(options?: { baseUrl?: string; fetch?: typeof fetch; timeoutMs?: number }): Client;
