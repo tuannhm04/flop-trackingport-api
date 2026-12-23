@@ -7,7 +7,7 @@ const HELP = `flop-tp ${VERSION}: FLOP Testnet miners from flop.trackingport.com
 
   flop-tp [pick]             one miner to use now and up to two spares, chosen by your rules
 
-Rules, the same as Auto in the TrackingPort chat
+Rules
   --mode <mode>    cheap          among the lowest prices, the most reliable
                    cheap-strong   largest model within --max, then price (default)
                    fast           most compute for the size of the model
