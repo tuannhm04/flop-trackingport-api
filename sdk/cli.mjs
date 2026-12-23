@@ -14,7 +14,8 @@ Rules
                    fast-strong    largest model within --max, then most compute
   --model <id>     only this model, for example qwen/qwen3-14b
   --max <FLOP>     highest minimum escrow, default 3.5
-  --rate <1-100>   lowest percent of sessions settled in 24 h, default 85
+  --rate <1-100>   lowest percent of sessions accepted in 6 h, or settled in 24 h
+                   when too few were seen, default 85
   --settled <n>    lowest number of sessions settled in 24 h, default 0
 
 Lists and details
@@ -103,11 +104,11 @@ async function run({ command, address, values }, api) {
   }
   if (command === "pick") {
     const p = await api.pick({ mode, model, max, rate, settled: atLeast });
-    const q = p.request ?? {}, rules = `Rules: ${clean(q.mode)}${q.model ? ", " + clean(q.model) : ""}, up to ${clean(q.maxFlop)} FLOP, at least ${clean(q.minSuccessRate)}% settled${q.minSettled24h ? `, at least ${clean(q.minSettled24h)} sessions settled` : ""}.`;
+    const q = p.request ?? {}, rules = `Rules: ${clean(q.mode)}${q.model ? ", " + clean(q.model) : ""}, up to ${clean(q.maxFlop)} FLOP, at least ${clean(q.minSuccessRate)}% accepted or settled${q.minSettled24h ? `, at least ${clean(q.minSettled24h)} sessions settled` : ""}.`;
     if (asJson) json(p);
     else if (!p.miner) out("No miner fits: " + (Object.hasOwn(REASONS, p.reason) ? REASONS[p.reason] : clean(p.reason)) + "\n" + rules);
     else {
-      table(["", "MIN ESCROW", "MODEL", "SETTLED 24H", "ADDRESS", "ENDPOINT"], [p.miner, ...p.backups].map((m, i) => [i ? "spare" : "use", m.minEscrowFlop ?? "unknown", m.model ?? "unknown", `${m.successRate24h}% of ${m.opened24h}`, m.address, m.endpoint]));
+      table(["", "MIN ESCROW", "MODEL", "ACCEPTED 6H", "SETTLED 24H", "ADDRESS", "ENDPOINT"], [p.miner, ...p.backups].map((m, i) => [i ? "spare" : "use", m.minEscrowFlop ?? "unknown", m.model ?? "unknown", m.direct6h?.opened ? `${m.direct6h.accepted}/${m.direct6h.opened}` : "unknown", `${m.successRate24h}% of ${m.opened24h}`, m.address, m.endpoint]));
       out(`\n${rules} Minimum escrow in FLOP.\nList is ${Math.round(p.ageSeconds / 60)} min old${p.stale ? ", out of date" : ""}. Ask again before each session.`);
       if (p.miner.minEscrowFlop == null) out("Careful: the price of the chosen miner is unknown, so it may be above your --max. Ask the miner first.");
     }
