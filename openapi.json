@@ -83,7 +83,7 @@
       "name": "model",
       "in": "query",
       "required": false,
-      "description": "Advertised model or a model seen in the account's sessions, e.g. qwen/qwen3-8b.",
+      "description": "Advertised model or a model seen in the account's sessions, e.g. qwen/qwen3-8b. Add offer=current to get only miners with an offer for this model now, and read its price from terms.offers: terms.current is the cheapest offer over all models of the miner.",
       "schema": {
        "type": "string"
       },

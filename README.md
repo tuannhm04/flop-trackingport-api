@@ -31,7 +31,7 @@ curl -s 'https://flop.trackingport.com/api/v1/pick?mode=cheap&model=qwen/qwen3-8
 
 ## Command and client
 
-A small read-only command and JavaScript client, in [`sdk/`](sdk). Node 18+, no dependencies, no key, no wallet. It never signs, pays or contacts a miner.
+A small read-only command and JavaScript client, in [`sdk/`](sdk). Node 18.3+, no dependencies, no key, no wallet. It never signs, pays or contacts a miner.
 
 ```sh
 # One miner to use now and up to two spares, chosen by your rules
@@ -54,8 +54,9 @@ const api = createClient();
 const { miner, backups, reason } = await api.pick({ mode: "cheap", max: 1.5, rate: 90 });
 console.log(miner ? `${miner.address} ${miner.endpoint}` : reason);
 
-const { data } = await api.cheapest({ model: "qwen/qwen3-14b" });
-for (const m of data.slice(0, 5)) console.log(formatFlop(currentOffer(m)?.minEscrow) ?? "unknown", m.endpoint);
+const model = "qwen/qwen3-14b";
+const { data } = await api.cheapest({ model });
+for (const m of data.slice(0, 5)) console.log(formatFlop(currentOffer(m, model)?.minEscrow) ?? "unknown", m.endpoint);
 ```
 
 The client keeps each answer for 60 seconds, as the API does, except `pick`, which is always asked again.
@@ -197,7 +198,7 @@ Every input must be under 5 minutes old, so a miner can leave the list and come 
 - Unknown parameters are refused with `400`, so don't add cache-busting parameters.
 - Cross-origin `GET` and `HEAD` are allowed, so a web page can call the API directly.
 - Python's built-in `urllib` must send its own `User-Agent`: the default `Python-urllib/3.x` is refused by the site's firewall. `requests` and `httpx` work as they are.
-- A miner's `terms.signedOffer` is the last offer seen, not a quote. Fetch and verify the signed offer from the miner before funding a channel. `offer=current` keeps only miners with an offer that is usable now. In `view=usable` an offer counts until one minute before its expected end; elsewhere the margin is larger.
+- A miner's `terms.signedOffer` is the last offer seen, not a quote. Fetch and verify the signed offer from the miner before funding a channel. `offer=current` keeps only miners with an offer that is usable now. With `model`, it keeps those with an offer for that model: read its price from `terms.offers`, because `terms.current` is the cheapest offer over all models of the miner. In `view=usable` an offer counts until one minute before its expected end; elsewhere the margin is larger.
 - Missing observations are `null` or `"unknown"`, never a made-up zero.
 
 ## Examples
