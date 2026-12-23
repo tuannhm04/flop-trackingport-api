@@ -8,7 +8,9 @@
   "contact": {
    "name": "Questions and listing requests",
    "url": "https://github.com/flop-labs/network/issues/1884"
-  }
+  },
+  "x-site-version": "v92",
+  "x-updated": "2026-12-24"
  },
  "servers": [
   {
@@ -996,7 +998,7 @@
      "Miners"
     ],
     "summary": "One miner to use now, and two spares",
-    "description": "Chooses by the same rules as Auto in the TrackingPort chat, among miners that settled a session in the last 20 minutes. Miners seen to accept sessions opened without a signed offer come first. Among those, a miner that often takes over a minute to accept is chosen only when there is no other, and at nearly the same price the most reliable and quickest to accept win. Nearly equal miners are chosen at random, so two calls can differ. miner is null when nobody fits; reason says why. This answer comes from a list rebuilt about every 15 minutes, so ask the miner itself before you pay: POST {endpoint}/session/info-proof with a random challenge is free, and \"ready\": false means it cannot start a session now. Beta: fields can still change.",
+    "description": "Chooses by the same rules as Auto in the TrackingPort chat, among miners that settled a session in the last 20 minutes. Overloaded miners are left out: 35 or more accepted sessions, opened in the last hour, not finished (unfinished1h), or 85% of the compute the chain measured in use (load). So are those whose latest sessions, about 20, settled at more than 20 points below the rate. Miners seen to accept sessions opened without a signed offer come first. Among those, a miner that often takes over a minute to accept is chosen only when there is no other, and at nearly the same price the most reliable and quickest to accept win. Nearly equal miners are chosen at random, so two calls can differ. miner is null when nobody fits; reason says why. This answer comes from a list rebuilt about every 15 minutes, so ask the miner itself before you pay: POST {endpoint}/session/info-proof with a random challenge is free, and \"ready\": false means it cannot start a session now. Beta: fields can still change.",
     "parameters": [
      {
       "name": "mode",
@@ -3948,6 +3950,31 @@
        "older-offer"
       ],
       "description": "paid-mixed: what it settled at in 6 hours, with mixed results. same-operator: the middle price its operator's other miners ask for this model. older-offer: its own signed offer, 6 to 48 hours old."
+     },
+     "unfinished1h": {
+      "type": [
+       "integer",
+       "null"
+      ],
+      "minimum": 0,
+      "description": "Sessions opened in the last hour that it accepted and that have not finished. Null when not counted."
+     },
+     "load": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "description": "Compute held by open sessions when the list was made: used, a share of what the chain measured for the miner (0.85 means 85%), and sessions, how many hold it. Null when unknown.",
+      "properties": {
+       "used": {
+        "type": "number",
+        "minimum": 0
+       },
+       "sessions": {
+        "type": "integer",
+        "minimum": 0
+       }
+      }
      }
     }
    },
@@ -4000,6 +4027,7 @@
        "no-miner-for-model",
        "too-few-sessions",
        "no-miner-at-rate",
+       "all-overloaded",
        "no-miner-within-max",
        "no-speed-figures",
        null

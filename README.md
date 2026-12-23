@@ -1,5 +1,7 @@
 # TrackingPort API for FLOP Testnet (unofficial)
 
+Documents site v92, updated 2026-12-24. The site shows its own version at the bottom of each page.
+
 Free, read-only JSON about FLOP Testnet miners, validators and vouchers, served by [flop.trackingport.com](https://flop.trackingport.com). No key or sign-up.
 
 TrackingPort is an independent community site. It is not run by or affiliated with FLOP Labs. Testnet FLOP has no value.
@@ -89,6 +91,8 @@ Miners with a checked endpoint and an active registration but no session in 24 h
 
 This route and Auto in the [chat](https://flop.trackingport.com/chat) follow the same rules:
 
+- Overloaded miners are left out, because they still say they are ready: 35 or more accepted sessions, opened in the last hour, not finished (`unfinished1h`), or 85% of the compute the chain measured held by open sessions (`load.used`). Both fields are in `/api/miners` and in the answer of this route.
+- A miner whose latest sessions, about 20, settled at more than 20 points below `rate` is left out too, whatever its other figures say. One whose 24-hour share is that far below comes after the others.
 - Miners seen accepting come first. A miner with 5 or more sessions in `direct6h` is judged by the share it accepted, others by the share settled in 24 hours.
 - Among those, a miner that often takes over a minute to accept is chosen only when there is no other. At nearly the same price, the most reliable and quickest to accept win.
 - The price is the minimum the miner signs in its own offers, from the offer feed or from offers used on chain, whichever is newer (`offerEscrow` in `/api/miners`, kept for 6 hours). An operator's published price counts when it is higher. Without either, it is the lowest amount paid at least 3 times in 6 hours (`paidEscrow6h`). Failing that too, `/api/miners` may carry an estimate (`likelyEscrow`). A session opened with less than a miner asks is often refused, and the opening fee is lost.
