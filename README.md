@@ -133,6 +133,7 @@ An answer from December 22, 2026, with `backups` and some fields left out:
 - `miner` is `null` when nobody fits, and `reason` says why, e.g. `no-miner-within-max`. Don't fall back to an old answer.
 - Nearly equal miners are chosen at random, so two calls can differ. Ask again before each new session.
 - Before you pay, ask the miner itself if it is ready. It is free: `POST {endpoint}/session/info-proof` with `{"challenge": "<64 random hex digits>", "version": 2}`. `"ready": false` means it cannot start a session now, so take the next spare. The chat does this before every payment.
+- If your payment is not in a block after two minutes, it can still arrive: the official SDK stops waiting then, so look for the channel on chain before you pay again. When the network is busy, a small tip on the transaction usually shortens the wait.
 - If a session fails, use `backups` in order, or ask again.
 - `minEscrowSource` is `signed-offer`, `operator-list` or `paid-on-chain-6h`.
 - `minEscrow: null` means the price is unknown, not free. `likelyEscrowFlop` may then give an estimate, and `likelyEscrowSource` says from what: the miner's own mixed results (`paid-mixed`), its operator's other miners (`same-operator`) or its own offer of the last 48 hours (`older-offer`). The miner may refuse it.
@@ -196,6 +197,7 @@ Every input must be under 5 minutes old, so a miner can leave the list and come 
 - Each answer is paid from your own wallet, straight to the miner. It works with Talisman, SubWallet or the polkadot.js extension.
 - Auto picks the miner: cheapest or fastest, with or without preferring a stronger model, above a success rate you set. You can also choose a miner yourself. Just before paying, the page asks the miner if it is ready; if not, nothing is paid.
 - "Sign once" sets a budget, so you don't confirm every question.
+- "Priority" in Settings adds an amount you choose (0.01 to 1 FLOP) to each question's payment, so that it usually waits less when the network is busy. It is off unless you turn it on.
 - If a miner never answers, the escrow is refunded after the channel expires. The [refunds page](https://flop.trackingport.com/refunds) checks any wallet.
 - The site relays the requests, so it can see your question and the answer. After you connect a wallet and sign, your chats are saved on the site. They are encrypted with a key the site holds, so its operator can technically read them. You can turn saving off in Settings.
 
