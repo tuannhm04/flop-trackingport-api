@@ -48,6 +48,10 @@ const TAKES = { ready: ["model", "max", "limit"], usable: ["model", "max", "limi
 // Names and addresses of endpoints come from strangers: no control characters may reach the terminal.
 const clean = (x) => String(x ?? "").replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, "").slice(0, 200);
 const out = (text = "") => process.stdout.write(text + "\n");
+// The same text inside JSON stays valid: such characters are written as \\uXXXX.
+const json = (x) => out(JSON.stringify(x, null, 2).replace(/[\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, (c) => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0")));
+// "flop-tp usable | head -3" closes the pipe early: that is not an error.
+process.stdout.on("error", (e) => { if (e.code === "EPIPE") process.exit(0); throw e; });
 const count = (x) => (typeof x === "number" ? x.toLocaleString("en-US") : "unknown");
 const table = (head, rows) => {
   const all = [head, ...rows.map((r) => r.map(clean))], wide = head.map((_, i) => Math.max(...all.map((r) => r[i].length)));
@@ -83,14 +87,14 @@ function read(argv) {
 }
 
 async function run({ command, address, values }, api) {
-  const { model, max, mode, rate, settled: atLeast, json } = values, limit = Number(values.limit ?? 20);
+  const { model, max, mode, rate, settled: atLeast, json: asJson } = values, limit = Number(values.limit ?? 20);
   if (command === "ready" || command === "usable" || command === "cheapest") {
     const list = await api[command]({ model, max }), rows = list.data.slice(0, limit);
-    if (json) out(JSON.stringify({ ...list, total: list.data.length, data: rows }, null, 2));
+    if (asJson) json({ ...list, total: list.data.length, data: rows });
     else if (!rows.length) out(command === "ready" ? "No miner is Ready right now. Try: flop-tp usable" : "No miner matches right now. Ask again in a few minutes.");
     else {
       table(["MIN ESCROW", "MODEL", "OFFER ENDS", "SETTLED 24H", "READY", "ADDRESS", "ENDPOINT"], rows.map((m) => {
-        const offer = currentOffer(m);
+        const offer = currentOffer(m, model);
         return [price(offer), offer?.model ?? "unknown", left(offer?.validUntil), settled(m.activity), m.ready === true ? "yes" : "no", m.address, m.endpoint ?? "unknown"];
       }));
       out(`\n${rows.length} of ${list.data.length}, read ${clean(list.generatedAt)}${list.stale ? ", out of date" : ""}. Minimum escrow in FLOP.`);
@@ -100,7 +104,7 @@ async function run({ command, address, values }, api) {
   if (command === "pick") {
     const p = await api.pick({ mode, model, max, rate, settled: atLeast });
     const q = p.request ?? {}, rules = `Rules: ${clean(q.mode)}${q.model ? ", " + clean(q.model) : ""}, up to ${clean(q.maxFlop)} FLOP, at least ${clean(q.minSuccessRate)}% settled${q.minSettled24h ? `, at least ${clean(q.minSettled24h)} sessions settled` : ""}.`;
-    if (json) out(JSON.stringify(p, null, 2));
+    if (asJson) json(p);
     else if (!p.miner) out("No miner fits: " + (Object.hasOwn(REASONS, p.reason) ? REASONS[p.reason] : clean(p.reason)) + "\n" + rules);
     else {
       table(["", "MIN ESCROW", "MODEL", "SETTLED 24H", "ADDRESS", "ENDPOINT"], [p.miner, ...p.backups].map((m, i) => [i ? "spare" : "use", m.minEscrowFlop ?? "unknown", m.model ?? "unknown", `${m.successRate24h}% of ${m.opened24h}`, m.address, m.endpoint]));
@@ -110,14 +114,14 @@ async function run({ command, address, values }, api) {
     return p.miner ? 0 : 3;
   }
   const answer = await (command === "miner" ? api.miner(address) : command === "validator" ? api.validator(address) : command === "models" ? api.models() : api.stats());
-  if (json) return out(JSON.stringify(answer, null, 2)), 0;
+  if (asJson) return json(answer), 0;
   if (command === "models") {
     table(["MODEL", "MINERS LIVE", "ENDPOINTS LISTED", "OWNER PROVEN"], answer.data.slice(0, limit).map((m) => [m.id, count(m.activity?.liveMiners), count(m.advertised?.endpoints), count(m.advertised?.ownershipVerifiedEndpoints)]));
   } else if (command === "stats") {
     const { miners: m, validators: v, chain: c } = answer;
     table(["WHAT", "NOW"], [["Miners with sessions, 24 h", count(m?.live)], ["Miners ready", count(m?.ready)], ["Miners usable, not Ready", count(m?.usable)], ["Endpoints with a proven owner", count(m?.ownershipVerifiedEndpoints)], ["Validators", count(v?.setSize)], ["Block", count(c?.head)]]);
     out(`\nRead ${clean(answer.generatedAt)}${answer.stale ? ", part of it out of date" : ""}.`);
-  } else out(JSON.stringify(answer, null, 2).replace(/[\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, ""));
+  } else json(answer);
   return 0;
 }
 

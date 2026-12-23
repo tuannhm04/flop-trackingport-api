@@ -1,6 +1,6 @@
 // Read-only client for the TrackingPort API (FLOP Testnet, unofficial). No key, no wallet, no dependencies.
 // Node 18+ and browsers. It never signs, pays or contacts a miner.
-export const VERSION = "0.1.0";
+export const VERSION = "0.1.1";
 const DEFAULT_BASE = "https://flop.trackingport.com";
 const KEEP_MS = 60_000; // the API keeps its answers 60 s, so asking sooner brings nothing new
 const KEEP_ANSWERS = 40;
@@ -24,15 +24,25 @@ export function formatFlop(planck) {
   return text.slice(0, -18) + (rest ? "." + rest : "");
 }
 
-/** The signed offer a row can be opened with now, or null. Ready rows carry it in readiness.offer, others in terms.current. */
-export function currentOffer(miner) {
-  return (miner?.ready === true && miner.readiness?.offer) || miner?.terms?.current || null;
+const lower = (a, b) => (BigInt(a) < BigInt(b) ? -1 : BigInt(a) > BigInt(b) ? 1 : 0);
+
+/**
+ * The signed offer a row can be opened with now, or null: the cheapest one, or the cheapest one for `model`.
+ * Name the model when you want one: a miner can serve several, and terms.current is the cheapest of them all.
+ */
+export function currentOffer(miner, model) {
+  const wanted = model ? String(model).toLowerCase() : null, fits = (offer) => !!offer && (!wanted || String(offer.model ?? "").toLowerCase() === wanted);
+  if (miner?.ready === true && miner.readiness?.offer) return fits(miner.readiness.offer) ? miner.readiness.offer : null;
+  if (!wanted) return miner?.terms?.current || null;
+  const now = Date.now();
+  return (miner?.terms?.offers ?? []).filter((o) => fits(o) && o.eligible?.minEscrow && Date.parse(o.eligible.validUntil) >= now)
+    .map(({ eligible, ...offer }) => ({ ...offer, ...eligible })).sort((a, b) => lower(a.minEscrow, b.minEscrow))[0] ?? null;
 }
 
-const byPrice = (a, b) => {
-  const x = currentOffer(a)?.minEscrow, y = currentOffer(b)?.minEscrow;
+const byPrice = (model) => (a, b) => {
+  const x = currentOffer(a, model)?.minEscrow, y = currentOffer(b, model)?.minEscrow;
   if (!x || !y) return x ? -1 : y ? 1 : 0; // an unknown price goes last, it is not free
-  return BigInt(x) < BigInt(y) ? -1 : BigInt(x) > BigInt(y) ? 1 : (b.activity?.settled24h ?? 0) - (a.activity?.settled24h ?? 0);
+  return lower(x, y) || (b.activity?.settled24h ?? 0) - (a.activity?.settled24h ?? 0);
 };
 
 export function createClient({ baseUrl = DEFAULT_BASE, fetch: ask = globalThis.fetch, timeoutMs = 20_000 } = {}) {
@@ -103,14 +113,14 @@ export function createClient({ baseUrl = DEFAULT_BASE, fetch: ask = globalThis.f
       }
     },
     /** Miners that pass every readiness check now. Often empty: few miners sign their endpoint. */
-    ready: ({ model, max } = {}) => client.allMiners({ view: "ready", model, maxMinEscrow: max }),
+    ready: ({ model, max } = {}) => client.allMiners({ view: "ready", model, offer: model ? "current" : undefined, maxMinEscrow: max }),
     /** Miners with a proven session key, a current signed offer and free room that do not pass every Ready check. */
-    usable: ({ model, max } = {}) => client.allMiners({ view: "usable", model, maxMinEscrow: max }),
-    /** Ready and usable miners together, lowest minimum escrow first. */
+    usable: ({ model, max } = {}) => client.allMiners({ view: "usable", model, offer: model ? "current" : undefined, maxMinEscrow: max }),
+    /** Ready and usable miners together, lowest minimum escrow first. With a model: by the price of that model. */
     async cheapest({ model, max } = {}) {
       const [ready, usable] = await Promise.all([client.ready({ model, max }), client.usable({ model, max })]);
       const seen = new Set(ready.data.map((x) => x.address));
-      return { generatedAt: usable.generatedAt, stale: ready.stale || usable.stale, mixed: ready.mixed || usable.mixed || ready.generatedAt !== usable.generatedAt, complete: ready.complete && usable.complete, data: [...ready.data, ...usable.data.filter((x) => !seen.has(x.address))].sort(byPrice) };
+      return { generatedAt: usable.generatedAt, stale: ready.stale || usable.stale, mixed: ready.mixed || usable.mixed || ready.generatedAt !== usable.generatedAt, complete: ready.complete && usable.complete, data: [...ready.data, ...usable.data.filter((x) => !seen.has(x.address))].sort(byPrice(model)) };
     },
     /** One miner to use now and up to two spares, by the rules of Auto in the TrackingPort chat. Never kept: ask before each session. */
     pick: ({ mode, model, max, rate, settled } = {}) => get("/api/v1/pick", { mode, model, max, rate, settled }, { keep: false }),

@@ -1,7 +1,7 @@
 export declare const VERSION: string;
 export type Mode = "cheap" | "cheap-strong" | "fast" | "fast-strong";
 export interface Offer { minEscrow: string; model?: string | null; maxTurns?: number; maxDurationBlocks?: string; expiryBlock?: string; validUntil?: string | null; [field: string]: unknown }
-export interface Miner { address: string; endpoint: string | null; ready: boolean; advertisedModel?: string | null; activity?: { settled24h?: number; opened24h?: number; [field: string]: unknown } | null; readiness?: { offer?: Offer | null; [field: string]: unknown } | null; terms?: { current?: Offer | null; [field: string]: unknown } | null; [field: string]: unknown }
+export interface Miner { address: string; endpoint: string | null; ready: boolean; advertisedModel?: string | null; activity?: { settled24h?: number; opened24h?: number; [field: string]: unknown } | null; readiness?: { offer?: Offer | null; [field: string]: unknown } | null; terms?: { current?: Offer | null; offers?: { model?: string | null; eligible?: Offer | null; [field: string]: unknown }[]; [field: string]: unknown } | null; [field: string]: unknown }
 export interface MinerPage { generatedAt: string; total: number; nextCursor: string | null; stale?: boolean; data: Miner[]; [field: string]: unknown }
 export interface MinerRows { generatedAt: string; stale: boolean; /** Pages came from two readings of the network. */ mixed: boolean; /** false when maxPages cut the list. */ complete: boolean; data: Miner[] }
 export interface PickedMiner { address: string; endpoint: string; model: string | null; minEscrow: string | null; minEscrowFlop: string | null; successRate24h: number; opened24h: number; settled24h: number; [field: string]: unknown }
@@ -28,5 +28,5 @@ export interface Client {
 }
 export declare class ApiError extends Error { status: number; url: string; retryAfter: number | null }
 export declare function formatFlop(planck: string | number | bigint | null | undefined): string | null;
-export declare function currentOffer(miner: Miner): Offer | null;
+export declare function currentOffer(miner: Miner | null | undefined, model?: string): Offer | null;
 export declare function createClient(options?: { baseUrl?: string; fetch?: typeof fetch; timeoutMs?: number }): Client;
