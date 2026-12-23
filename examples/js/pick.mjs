@@ -1,4 +1,4 @@
-// One miner to use now and up to two spares, by the same rules as Auto in the TrackingPort chat.
+// One miner to use now and up to two spares.
 // Node 18+. Run: node pick.mjs [mode] [model] [max FLOP], e.g. node pick.mjs cheap qwen/qwen3-8b 3.5
 const BASE = "https://flop.trackingport.com";
 const [mode = "cheap-strong", model, max] = process.argv.slice(2);
