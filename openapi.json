@@ -164,7 +164,18 @@
          "$ref": "#/components/schemas/MinerList"
         }
        }
+      },
+      "headers": {
+       "ETag": {
+        "schema": {
+         "type": "string"
+        },
+        "description": "Send it back as If-None-Match to get 304 when nothing changed."
+       }
       }
+     },
+     "304": {
+      "description": "Not modified since the ETag you sent."
      },
      "400": {
       "description": "Invalid value or unknown parameter.",
@@ -798,7 +809,7 @@
         "schema": {
          "type": "string"
         },
-        "description": "Changes only when one of the four source snapshots changes."
+        "description": "Changes only when a source snapshot or the Ready or usable count changes."
        }
       }
      },
@@ -2643,14 +2654,28 @@
       "minimum": 0
      },
      "ready": {
-      "type": "null",
-      "description": "Not available yet. Will count view=ready once a current readiness check exists."
+      "type": [
+       "integer",
+       "null"
+      ],
+      "minimum": 0,
+      "description": "Miners in view=ready. null when the signed offers were last read more than 15 minutes ago."
      },
      "readyStatus": {
       "type": "string",
       "enum": [
+       "current",
        "not-available"
-      ]
+      ],
+      "description": "not-available: ready and usable are null."
+     },
+     "usable": {
+      "type": [
+       "integer",
+       "null"
+      ],
+      "minimum": 0,
+      "description": "Miners in view=usable. null together with ready."
      },
      "observedAt": {
       "type": [
