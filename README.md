@@ -84,10 +84,12 @@ The client keeps each answer for 60 seconds, as the API does, except `pick`, whi
 
 A session opened without a signed offer waits until the miner accepts it, and some miners rarely do. `GET /api/miners` shows this per miner as `direct6h`: of the sessions opened that way over 6 hours, how many were decided (`opened`), accepted (`accepted`), ended after that (`ended`) and settled (`settled`). The field is missing when nobody opened one: unknown, not zero.
 
+Miners with a checked endpoint and an active registration but no session in 24 hours are apart, in `newMiners`. Neither this route nor Auto chooses them.
+
 This route and Auto in the [chat](https://flop.trackingport.com/chat) follow the same rules:
 
 - Miners seen accepting come first. A miner with 5 or more sessions in `direct6h` is judged by the share it accepted, others by the share settled in 24 hours.
-- The price is the minimum the miner signs in its own offers, from the offer feed or from offers used on chain, whichever is newer (`offerEscrow` in `/api/miners`, kept for 6 hours). An operator's published price counts when it is higher. Without either, it is the lowest amount paid at least 3 times in 6 hours. A session opened with less than a miner asks is often refused, and the opening fee is lost.
+- The price is the minimum the miner signs in its own offers, from the offer feed or from offers used on chain, whichever is newer (`offerEscrow` in `/api/miners`, kept for 6 hours). An operator's published price counts when it is higher. Without either, it is the lowest amount paid at least 3 times in 6 hours (`paidEscrow6h`). Failing that too, `/api/miners` may carry an estimate (`likelyEscrow`). A session opened with less than a miner asks is often refused, and the opening fee is lost.
 
 | Parameter | Meaning |
 | --- | --- |
@@ -132,7 +134,7 @@ An answer from December 22, 2026, with `backups` and some fields left out:
 - Nearly equal miners are chosen at random, so two calls can differ. Ask again before each new session.
 - If a session fails, use `backups` in order, or ask again.
 - `minEscrowSource` is `signed-offer`, `operator-list` or `paid-on-chain-6h`.
-- `minEscrow: null` means the price is unknown, not free.
+- `minEscrow: null` means the price is unknown, not free. `likelyEscrowFlop` may then give an estimate, and `likelyEscrowSource` says from what: the miner's own mixed results (`paid-mixed`), its operator's other miners (`same-operator`) or its own offer of the last 48 hours (`older-offer`). The miner may refuse it.
 - The figures describe the past and promise nothing. Verify the endpoint's signed info proof and the price before you sign.
 
 ## Operators

@@ -3849,6 +3849,19 @@
         "minimum": 0
        }
       }
+     },
+     "likelyEscrowFlop": {
+      "type": "string",
+      "description": "Only when minEscrow is null: an estimate in FLOP. The miner may refuse it."
+     },
+     "likelyEscrowSource": {
+      "type": "string",
+      "enum": [
+       "paid-mixed",
+       "same-operator",
+       "older-offer"
+      ],
+      "description": "paid-mixed: what it settled at in 6 hours, with mixed results. same-operator: the middle price its operator's other miners ask for this model. older-offer: its own signed offer, 6 to 48 hours old."
      }
     }
    },
