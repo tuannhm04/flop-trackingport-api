@@ -1,6 +1,6 @@
 // Read-only client for the TrackingPort API (FLOP Testnet, unofficial). No key, no wallet, no dependencies.
 // Node 18+ and browsers. It never signs, pays or contacts a miner.
-export const VERSION = "0.1.5";
+export const VERSION = "0.1.6";
 const DEFAULT_BASE = "https://flop.trackingport.com";
 const KEEP_MS = 60_000; // the API keeps its answers 60 s, so asking sooner brings nothing new
 const KEEP_ANSWERS = 40;

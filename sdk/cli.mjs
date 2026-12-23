@@ -39,7 +39,8 @@ const REASONS = {
   "no-working-miner": "no miner settled a session in the last readings",
   "no-miner-for-model": "nobody serves this model right now",
   "no-miner-within-max": "every fitting miner asks more than --max",
-  "no-miner-at-rate": "nobody reaches --rate",
+  "no-miner-at-rate": "nobody reaches --rate, over the day or in the latest sessions",
+  "all-overloaded": "every fitting miner is overloaded, try again in a few minutes",
   "too-few-sessions": "nobody reaches --settled",
   "no-speed-figures": "no compute figures for the fitting miners, try --mode cheap"
 };
