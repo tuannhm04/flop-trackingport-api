@@ -29,6 +29,37 @@ curl -s --compressed 'https://flop.trackingport.com/api/v1/miners?view=usable&li
 curl -s 'https://flop.trackingport.com/api/v1/pick?mode=cheap&model=qwen/qwen3-8b&max=3.5'
 ```
 
+## Command and client
+
+A small read-only command and JavaScript client, in [`sdk/`](sdk). Node 18+, no dependencies, no key, no wallet. It never signs, pays or contacts a miner.
+
+```sh
+# One miner to use now and up to two spares, chosen by your rules
+npx github:tuannhm04/flop-trackingport-api --mode cheap --max 1.5 --rate 90
+
+# Miners with a current signed offer and free room, lowest minimum escrow first
+npx github:tuannhm04/flop-trackingport-api cheapest --model qwen/qwen3-14b
+```
+
+The rules are `--mode`, `--model`, `--max`, `--rate` and `--settled`, the same as in [Pick a miner](#pick-a-miner). Other commands: `ready`, `usable`, `cheapest`, `miner`, `models`, `validator` and `stats`. Add `--json` for scripts, or `--help` for everything. Exit codes: 0 found, 1 the request failed, 2 wrong use, 3 nothing matches.
+
+```sh
+npm install github:tuannhm04/flop-trackingport-api
+```
+
+```js
+import { createClient, currentOffer, formatFlop } from "flop-trackingport";
+
+const api = createClient();
+const { miner, backups, reason } = await api.pick({ mode: "cheap", max: 1.5, rate: 90 });
+console.log(miner ? `${miner.address} ${miner.endpoint}` : reason);
+
+const { data } = await api.cheapest({ model: "qwen/qwen3-14b" });
+for (const m of data.slice(0, 5)) console.log(formatFlop(currentOffer(m)?.minEscrow) ?? "unknown", m.endpoint);
+```
+
+The client keeps each answer for 60 seconds, as the API does, except `pick`, which is always asked again.
+
 ## Routes
 
 | Route | What it returns |
@@ -162,7 +193,7 @@ Every input must be under 5 minutes old, so a miner can leave the list and come 
 - Times are UTC, ISO 8601. Each answer says when its inputs were read (`generatedAt`, `liveAt`, `proofAt`, `balanceAt`, `versionsAt`). `stale: true` means a source is behind.
 - Validator data is read by TrackingPort's own node about every 5 minutes, over the last 600 blocks. `share` is blocks produced divided by blocks expected: `1` is as expected, `1.12` is 112%.
 - Miner pages come from a snapshot rebuilt about every 5 minutes. If `generatedAt` changes while you page, start again from the first page.
-- Answers are cached for 60 seconds, except `/api/v1/pick`, which isn't cached; please don't poll it faster than that. `/api/v1/miners/{address}`, its `/offers` and `/health`, `/api/v1/models`, `/api/v1/network/stats`, `/api/v1/validators` and `/api/v1/validators/{address}` send an `ETag`: send it back as `If-None-Match` and an unchanged answer is a `304`.
+- Answers are cached for 60 seconds, except `/api/v1/pick`, which isn't cached; please don't poll it faster than that. `/api/v1/miners`, `/api/v1/miners/{address}`, its `/offers` and `/health`, `/api/v1/models`, `/api/v1/network/stats`, `/api/v1/validators` and `/api/v1/validators/{address}` send an `ETag`: send it back as `If-None-Match` and an unchanged answer is a `304`.
 - Unknown parameters are refused with `400`, so don't add cache-busting parameters.
 - Cross-origin `GET` and `HEAD` are allowed, so a web page can call the API directly.
 - Python's built-in `urllib` must send its own `User-Agent`: the default `Python-urllib/3.x` is refused by the site's firewall. `requests` and `httpx` work as they are.
@@ -195,4 +226,4 @@ The API is versioned in the path (`/api/v1/...`). Fields may be added without no
 
 ## License
 
-The examples and the OpenAPI file in this repository are MIT licensed. See [LICENSE](LICENSE).
+Everything in this repository is MIT licensed. See [LICENSE](LICENSE).

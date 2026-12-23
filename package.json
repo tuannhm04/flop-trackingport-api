@@ -1,0 +1,14 @@
+{
+  "name": "flop-trackingport",
+  "version": "0.1.0",
+  "description": "Read-only client and command for the TrackingPort API: FLOP Testnet miners, prices and validators. Unofficial.",
+  "license": "MIT",
+  "type": "module",
+  "private": true,
+  "engines": { "node": ">=18" },
+  "bin": { "flop-tp": "sdk/cli.mjs" },
+  "exports": { ".": { "types": "./sdk/index.d.ts", "default": "./sdk/index.mjs" }, "./package.json": "./package.json" },
+  "files": ["sdk", "README.md", "LICENSE"],
+  "scripts": { "test": "node --test" },
+  "repository": { "type": "git", "url": "git+https://github.com/tuannhm04/flop-trackingport-api.git" }
+}
