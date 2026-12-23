@@ -839,6 +839,80 @@
     }
    }
   },
+  "/api/v1/network/history": {
+   "get": {
+    "operationId": "getNetworkHistory",
+    "tags": [
+     "Network"
+    ],
+    "summary": "Miners, sessions and prices paid, one row per day",
+    "description": "One row per finished UTC day, oldest first. Today is not in it: use /api/v1/network/stats. Session counts start on 2026-12-20; prices, usable and ready start on 2026-12-23 and are empty or null before. A day the collector missed has no row or null values, never zero.",
+    "parameters": [
+     {
+      "name": "days",
+      "in": "query",
+      "description": "The latest rows to return.",
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 800,
+       "default": 90
+      }
+     },
+     {
+      "name": "model",
+      "in": "query",
+      "description": "Only the prices of this model, e.g. qwen/qwen3-14b. The other values stay.",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/NetworkHistory"
+        }
+       }
+      },
+      "headers": {
+       "ETag": {
+        "schema": {
+         "type": "string"
+        },
+        "description": "Changes once a day, when a finished day is added."
+       }
+      }
+     },
+     "304": {
+      "description": "Not modified since the ETag you sent."
+     },
+     "400": {
+      "description": "Unknown or invalid parameter.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "503": {
+      "description": "The history could not be read. Retry after a minute.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/miners/{address}/health": {
    "get": {
     "operationId": "getMinerHealth",
@@ -3941,6 +4015,150 @@
       "type": "array",
       "items": {
        "type": "string"
+      }
+     }
+    }
+   },
+   "NetworkHistory": {
+    "type": "object",
+    "required": [
+     "v",
+     "network",
+     "generatedAt",
+     "firstDate",
+     "days"
+    ],
+    "properties": {
+     "v": {
+      "type": "integer",
+      "const": 1
+     },
+     "network": {
+      "type": "string",
+      "const": "testnet"
+     },
+     "generatedAt": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "firstDate": {
+      "type": "string",
+      "format": "date",
+      "description": "The first day kept."
+     },
+     "days": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "required": [
+        "date",
+        "miners",
+        "sessions",
+        "prices",
+        "readings",
+        "countedAt"
+       ],
+       "properties": {
+        "date": {
+         "type": "string",
+         "format": "date",
+         "description": "UTC day."
+        },
+        "miners": {
+         "type": "object",
+         "properties": {
+          "active": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "description": "Miners with a session opened to them in the 24 hours up to countedAt."
+          },
+          "usable": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "description": "Median of the day's readings of miners.usable in /api/v1/network/stats."
+          },
+          "ready": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "description": "Median of the day's readings of miners.ready in /api/v1/network/stats."
+          }
+         }
+        },
+        "sessions": {
+         "type": "object",
+         "properties": {
+          "opened": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "description": "Sessions opened in the 24 hours up to countedAt."
+          },
+          "settled": {
+           "type": [
+            "integer",
+            "null"
+           ],
+           "description": "Of those, sessions already settled."
+          }
+         }
+        },
+        "prices": {
+         "type": "array",
+         "description": "By model, most miners first. A miner's price is the lowest escrow at which it settled at least 3 sessions from at least 2 payers in 6 hours. Miners that served several models are left out.",
+         "items": {
+          "type": "object",
+          "required": [
+           "model",
+           "miners",
+           "lowestEscrow",
+           "medianEscrow",
+           "readings"
+          ],
+          "properties": {
+           "model": {
+            "type": "string"
+           },
+           "miners": {
+            "type": "integer",
+            "description": "Miners with a price, as the median of all readings that day."
+           },
+           "lowestEscrow": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$",
+            "description": "Planck. The lowest price among the miners, as the median of all readings that day."
+           },
+           "medianEscrow": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$",
+            "description": "Planck. The median price among the miners, as the median of all readings that day."
+           },
+           "readings": {
+            "type": "integer",
+            "description": "The day's readings that had this model."
+           }
+          }
+         }
+        },
+        "readings": {
+         "type": "integer",
+         "description": "Readings taken that day, about 96 for a full day. 0 for days filled in from the scan log."
+        },
+        "countedAt": {
+         "type": [
+          "string",
+          "null"
+         ],
+         "format": "date-time",
+         "description": "When active, opened and settled were counted: the reading nearest to the end of the day, at most an hour away."
+        }
+       }
       }
      }
     }

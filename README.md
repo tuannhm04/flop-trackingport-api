@@ -77,6 +77,7 @@ The client keeps each answer for 60 seconds, as the API does, except `pick`, whi
 | `GET /api/v1/validators/balances` | Free, reserved and frozen balance of every validator. |
 | `GET /api/vouchers` | Testnet voucher streams toward the genesis airdrop (beta). |
 | `GET /api/v1/network/stats` | Beta. Testnet totals in four sections: miners, validators, vouchers and chain. |
+| `GET /api/v1/network/history` | Beta. Miners, sessions and prices paid, one row per finished UTC day. Parameters: `days` (1–800, default 90), `model`. Session counts start on 2026-12-20, prices on 2026-12-23. |
 
 ## Pick a miner
 
@@ -198,8 +199,9 @@ Every input must be under 5 minutes old, so a miner can leave the list and come 
 - Auto picks the miner: cheapest or fastest, with or without preferring a stronger model, above a success rate you set. You can also choose a miner yourself. Just before paying, the page asks the miner if it is ready; if not, nothing is paid.
 - "Sign once" sets a budget, so you don't confirm every question.
 - "Priority" in Settings adds an amount you choose (0.01 to 1 FLOP) to each question's payment, so that it usually waits less when the network is busy. It is off unless you turn it on.
+- The chat remembers lasting things you say about yourself, in your own words, and sends them with later questions on the same subject. You see each one under your question and can undo it, or turn memory off.
 - If a miner never answers, the escrow is refunded after the channel expires. The [refunds page](https://flop.trackingport.com/refunds) checks any wallet.
-- The site relays the requests, so it can see your question and the answer. After you connect a wallet and sign, your chats are saved on the site. They are encrypted with a key the site holds, so its operator can technically read them. You can turn saving off in Settings.
+- The site relays the requests, so it can see your question and the answer. After you connect a wallet and sign, your chats, and what the chat remembers about you, are saved on the site. They are encrypted with a key the site holds, so its operator can technically read them. You can turn saving off in Settings.
 
 ## Things to know
 
@@ -207,7 +209,7 @@ Every input must be under 5 minutes old, so a miner can leave the list and come 
 - Times are UTC, ISO 8601. Each answer says when its inputs were read (`generatedAt`, `liveAt`, `proofAt`, `balanceAt`, `versionsAt`). `stale: true` means a source is behind.
 - Validator data is read by TrackingPort's own node about every 5 minutes, over the last 600 blocks. `share` is blocks produced divided by blocks expected: `1` is as expected, `1.12` is 112%.
 - Miner pages come from a snapshot rebuilt about every 5 minutes. If `generatedAt` changes while you page, start again from the first page.
-- Answers are cached for 60 seconds, except `/api/v1/pick`, which isn't cached; please don't poll it faster than that. `/api/v1/miners`, `/api/v1/miners/{address}`, its `/offers` and `/health`, `/api/v1/models`, `/api/v1/network/stats`, `/api/v1/validators` and `/api/v1/validators/{address}` send an `ETag`: send it back as `If-None-Match` and an unchanged answer is a `304`.
+- Answers are cached for 60 seconds, except `/api/v1/pick`, which isn't cached; please don't poll it faster than that. `/api/v1/miners`, `/api/v1/miners/{address}`, its `/offers` and `/health`, `/api/v1/models`, `/api/v1/network/stats`, `/api/v1/network/history`, `/api/v1/validators` and `/api/v1/validators/{address}` send an `ETag`: send it back as `If-None-Match` and an unchanged answer is a `304`.
 - Unknown parameters are refused with `400`, so don't add cache-busting parameters.
 - Cross-origin `GET` and `HEAD` are allowed, so a web page can call the API directly.
 - Python's built-in `urllib` must send its own `User-Agent`: the default `Python-urllib/3.x` is refused by the site's firewall. `requests` and `httpx` work as they are.
@@ -236,7 +238,7 @@ The OpenAPI file also works with Postman, Swagger UI and client generators such 
 
 ## Changes
 
-The API is versioned in the path (`/api/v1/...`). Fields may be added without notice; a field won't be removed or change meaning within `v1`. `/api/vouchers`, `/api/v1/pick`, `/api/v1/models`, `/api/v1/network/stats` and `/api/v1/miners/{address}/health` are beta and can still change.
+The API is versioned in the path (`/api/v1/...`). Fields may be added without notice; a field won't be removed or change meaning within `v1`. `/api/vouchers`, `/api/v1/pick`, `/api/v1/models`, `/api/v1/network/stats`, `/api/v1/network/history` and `/api/v1/miners/{address}/health` are beta and can still change.
 
 ## License
 
