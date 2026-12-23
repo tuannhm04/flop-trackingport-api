@@ -996,7 +996,7 @@
      "Miners"
     ],
     "summary": "One miner to use now, and two spares",
-    "description": "Chooses by the same rules as Auto in the TrackingPort chat, among miners that settled a session in the last 20 minutes. Miners seen to accept sessions opened without a signed offer come first. Nearly equal miners are chosen at random, so two calls can differ. miner is null when nobody fits; reason says why. This answer comes from a list rebuilt about every 15 minutes, so ask the miner itself before you pay: POST {endpoint}/session/info-proof with a random challenge is free, and \"ready\": false means it cannot start a session now. Beta: fields can still change.",
+    "description": "Chooses by the same rules as Auto in the TrackingPort chat, among miners that settled a session in the last 20 minutes. Miners seen to accept sessions opened without a signed offer come first. Among those, a miner that often takes over a minute to accept is chosen only when there is no other, and at nearly the same price the most reliable and quickest to accept win. Nearly equal miners are chosen at random, so two calls can differ. miner is null when nobody fits; reason says why. This answer comes from a list rebuilt about every 15 minutes, so ask the miner itself before you pay: POST {endpoint}/session/info-proof with a random challenge is free, and \"ready\": false means it cannot start a session now. Beta: fields can still change.",
     "parameters": [
      {
       "name": "mode",
@@ -3904,7 +3904,7 @@
        "object",
        "null"
       ],
-      "description": "Sessions opened without a signed offer in 6 hours, null below 5: opened (accepted or run out), accepted, ended after that, settled.",
+      "description": "Sessions opened without a signed offer in 6 hours, null below 5: opened (accepted or run out), accepted, ended after that, settled. How long it took to accept, only when timed: timed (sessions), within60s (of those, accepted within 60 seconds), medianSec (the middle time in seconds).",
       "properties": {
        "opened": {
         "type": "integer",
@@ -3919,6 +3919,18 @@
         "minimum": 0
        },
        "settled": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "timed": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "within60s": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "medianSec": {
         "type": "integer",
         "minimum": 0
        }
