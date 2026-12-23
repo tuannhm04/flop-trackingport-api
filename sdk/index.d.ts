@@ -24,6 +24,7 @@ export interface Client {
   validators(filters?: Query): Promise<Json>;
   validator(address: string): Promise<Json>;
   stats(): Promise<Json>;
+  history(options?: { days?: number; model?: string }): Promise<Json>;
   vouchers(): Promise<Json>;
 }
 export declare class ApiError extends Error { status: number; url: string; retryAfter: number | null }

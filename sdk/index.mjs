@@ -1,6 +1,6 @@
 // Read-only client for the TrackingPort API (FLOP Testnet, unofficial). No key, no wallet, no dependencies.
 // Node 18+ and browsers. It never signs, pays or contacts a miner.
-export const VERSION = "0.1.3";
+export const VERSION = "0.1.4";
 const DEFAULT_BASE = "https://flop.trackingport.com";
 const KEEP_MS = 60_000; // the API keeps its answers 60 s, so asking sooner brings nothing new
 const KEEP_ANSWERS = 40;
@@ -133,6 +133,8 @@ export function createClient({ baseUrl = DEFAULT_BASE, fetch: ask = globalThis.f
     validators: (filters = {}) => get("/api/v1/validators", filters),
     validator: async (address) => get("/api/v1/validators/" + one(address)),
     stats: () => get("/api/v1/network/stats"),
+    /** Miners, sessions and prices paid, one row per finished UTC day, oldest first. */
+    history: ({ days, model } = {}) => get("/api/v1/network/history", { days, model }),
     vouchers: () => get("/api/vouchers")
   };
   return client;
