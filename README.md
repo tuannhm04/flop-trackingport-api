@@ -1,6 +1,6 @@
 # TrackingPort API for FLOP Testnet (unofficial)
 
-Documents site v92, updated 2026-12-24. The site shows its own version at the bottom of each page.
+Documents site v93, updated 2026-12-24. The site shows its own version at the bottom of each page.
 
 Free, read-only JSON about FLOP Testnet miners, validators and vouchers, served by [flop.trackingport.com](https://flop.trackingport.com). No key or sign-up.
 
@@ -137,7 +137,8 @@ An answer from December 22, 2026, with `backups` and some fields left out:
 ```
 
 - `miner` is `null` when nobody fits, and `reason` says why, e.g. `no-miner-within-max`. Don't fall back to an old answer.
-- Nearly equal miners are chosen at random, so two calls can differ. Ask again before each new session.
+- So that one miner does not get every visitor, the choice is by chance among about four that pass all of this, more often the ones with room left, when that costs at most 0.15 FLOP more than the cheapest in mode `cheap`, or 0.4 in the others. So two calls can differ.
+- The strong modes prefer the largest model. `cheap-strong` takes a larger one only when it costs at most 0.4 FLOP more; models down to 40% of its size may share the visitors. Ask again before each new session.
 - Before you pay, ask the miner itself if it is ready. It is free: `POST {endpoint}/session/info-proof` with `{"challenge": "<64 random hex digits>", "version": 2}`. `"ready": false` means it cannot start a session now, so take the next spare. The chat does this before every payment.
 - If your payment is not in a block after two minutes, it can still arrive: the official SDK stops waiting then, so look for the channel on chain before you pay again. When the network is busy, a small tip on the transaction usually shortens the wait.
 - If a session fails, use `backups` in order, or ask again.

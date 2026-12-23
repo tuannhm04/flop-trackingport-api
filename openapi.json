@@ -9,7 +9,7 @@
    "name": "Questions and listing requests",
    "url": "https://github.com/flop-labs/network/issues/1884"
   },
-  "x-site-version": "v92",
+  "x-site-version": "v93",
   "x-updated": "2026-12-24"
  },
  "servers": [
@@ -998,7 +998,7 @@
      "Miners"
     ],
     "summary": "One miner to use now, and two spares",
-    "description": "Chooses by the same rules as Auto in the TrackingPort chat, among miners that settled a session in the last 20 minutes. Overloaded miners are left out: 35 or more accepted sessions, opened in the last hour, not finished (unfinished1h), or 85% of the compute the chain measured in use (load). So are those whose latest sessions, about 20, settled at more than 20 points below the rate. Miners seen to accept sessions opened without a signed offer come first. Among those, a miner that often takes over a minute to accept is chosen only when there is no other, and at nearly the same price the most reliable and quickest to accept win. Nearly equal miners are chosen at random, so two calls can differ. miner is null when nobody fits; reason says why. This answer comes from a list rebuilt about every 15 minutes, so ask the miner itself before you pay: POST {endpoint}/session/info-proof with a random challenge is free, and \"ready\": false means it cannot start a session now. Beta: fields can still change.",
+    "description": "Chooses by the same rules as Auto in the TrackingPort chat, among miners that settled a session in the last 20 minutes. Overloaded miners are left out: 35 or more accepted sessions, opened in the last hour, not finished (unfinished1h), or 85% of the compute the chain measured in use (load). So are those whose latest sessions, about 20, settled at more than 20 points below the rate. Miners seen to accept sessions opened without a signed offer come first. Among those, a miner that often takes over a minute to accept is chosen only when there is no other, and at nearly the same price the most reliable and quickest to accept win. So that one miner does not get every visitor, the choice is by chance among about four that pass all of this, more often the ones with room left, when that costs at most 0.15 FLOP more than the cheapest in mode cheap, or 0.4 in the others, so two calls can differ. miner is null when nobody fits; reason says why. This answer comes from a list rebuilt about every 15 minutes, so ask the miner itself before you pay: POST {endpoint}/session/info-proof with a random challenge is free, and \"ready\": false means it cannot start a session now. Beta: fields can still change.",
     "parameters": [
      {
       "name": "mode",
