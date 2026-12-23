@@ -80,7 +80,9 @@ The client keeps each answer for 60 seconds, as the API does, except `pick`, whi
 
 ## Pick a miner
 
-`GET /api/v1/pick` chooses among miners that settled a session in the last 20 minutes, by the same rules as Auto in the [chat](https://flop.trackingport.com/chat).
+`GET /api/v1/pick` chooses among miners that settled a session in the last 20 minutes.
+
+A session opened without a signed offer waits until the miner accepts it, and some miners rarely do. `GET /api/miners` shows this per miner as `direct6h`: of the sessions opened that way over 6 hours, how many were decided (`opened`), accepted (`accepted`), ended after that (`ended`) and settled (`settled`). The field is missing when nobody opened one: unknown, not zero. The [chat](https://flop.trackingport.com/chat) uses it to choose; this route does not yet.
 
 | Parameter | Meaning |
 | --- | --- |

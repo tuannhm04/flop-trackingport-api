@@ -922,7 +922,7 @@
      "Miners"
     ],
     "summary": "One miner to use now, and two spares",
-    "description": "Chooses by the same rules as Auto in the TrackingPort chat, among miners that settled a session in the last 20 minutes. Nearly equal miners are chosen at random, so two calls can differ. miner is null when nobody fits; reason says why. Beta: fields can still change.",
+    "description": "Chooses among miners that settled a session in the last 20 minutes. Nearly equal miners are chosen at random, so two calls can differ. miner is null when nobody fits; reason says why. Beta: fields can still change.",
     "parameters": [
      {
       "name": "mode",
