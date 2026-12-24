@@ -1,6 +1,6 @@
 {
   "name": "flop-trackingport",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "description": "Read-only client and command for the TrackingPort API: FLOP Testnet miners, prices and validators. Unofficial.",
   "license": "MIT",
   "type": "module",

@@ -1,6 +1,6 @@
 # TrackingPort API for FLOP Testnet (unofficial)
 
-Documents site v95, updated 2026-12-24. The site shows its own version at the bottom of each page.
+Documents site v96, updated 2026-12-24. The site shows its own version at the bottom of each page.
 
 Free, read-only JSON about FLOP Testnet miners, validators and vouchers, served by [flop.trackingport.com](https://flop.trackingport.com). No key or sign-up.
 
@@ -43,7 +43,7 @@ npx github:tuannhm04/flop-trackingport-api --mode cheap --max 1.5 --rate 90
 npx github:tuannhm04/flop-trackingport-api cheapest --model qwen/qwen3-14b
 ```
 
-The rules are `--mode`, `--model`, `--max`, `--rate` and `--settled`, the same as in [Pick a miner](#pick-a-miner). Other commands: `ready`, `usable`, `cheapest`, `miner`, `models`, `validator` and `stats`. Add `--json` for scripts, or `--help` for everything. Exit codes: 0 found, 1 the request failed, 2 wrong use, 3 nothing matches.
+The rules are `--mode`, `--model`, `--max`, `--rate`, `--settled` and `--opening`, the same as in [Pick a miner](#pick-a-miner). Other commands: `ready`, `usable`, `cheapest`, `miner`, `models`, `validator` and `stats`. Add `--json` for scripts, or `--help` for everything. Exit codes: 0 found, 1 the request failed, 2 wrong use, 3 nothing matches.
 
 ```sh
 npm install github:tuannhm04/flop-trackingport-api
@@ -71,7 +71,7 @@ The client keeps each answer for 60 seconds, as the API does, except `pick`, whi
 | `GET /api/v1/miners/{address}` | One miner account: activity, every known endpoint, terms, capacity. |
 | `GET /api/v1/miners/{address}/offers` | The signed-offer summary for one miner. |
 | `GET /api/v1/miners/{address}/health` | Beta. The last probe of each endpoint of one miner. It doesn't say whether the miner is ready now. |
-| `GET /api/v1/pick` | Beta. One miner to use now and up to two spares. Parameters: `mode`, `model`, `max`, `rate`, `settled`. See [Pick a miner](#pick-a-miner). |
+| `GET /api/v1/pick` | Beta. One miner to use now and up to two spares. Parameters: `mode`, `model`, `max`, `rate`, `settled`, `opening`. See [Pick a miner](#pick-a-miner). |
 | `GET /api/v1/models` | Beta. Models seen on Testnet, with the number of miners for each. |
 | `GET /api/v1/operators` | Miners grouped by operator, most miners first (names are self-reported). Text search with `q`. Paged with `limit` (1–100) and `cursor`. See [Operators](#operators). |
 | `GET /api/v1/validators` | Validators. Filters: `state`, `version`, `inSet`, `activeSet`, `jailed`. `sort` by `state`, `version`, `blocks`, `share`, `balance` or `stake`. Paged with `limit` (1–500) and `cursor`. |
@@ -87,13 +87,16 @@ The client keeps each answer for 60 seconds, as the API does, except `pick`, whi
 
 A session opened without a signed offer waits until the miner accepts it, and some miners rarely do. `GET /api/miners` shows this per miner as `direct6h`: of the sessions opened that way over 6 hours, how many were decided (`opened`), accepted (`accepted`), ended after that (`ended`) and settled (`settled`). It also shows how long the miner took to accept: `timed` sessions, `within60s` of them within 60 seconds, and the middle time in seconds, `medianSec`. These three are missing when none was timed. The field is missing when nobody opened one: unknown, not zero.
 
+A session opened with an offer the miner signed runs at once. Those are counted apart, as `offer6h`: how many were opened that way over 6 hours, at least 50 minutes ago (`opened`), and how many of them settled (`settled`). Say how you will open yours with `opening`: the chat uses `offer`.
+
 Miners with a checked endpoint and an active registration but no session in 24 hours are apart, in `newMiners`. Neither this route nor Auto chooses them.
 
-This route and Auto in the [chat](https://flop.trackingport.com/chat) follow the same rules:
+This route with `opening=offer` and Auto in the [chat](https://flop.trackingport.com/chat) follow the same rules:
 
 - Overloaded miners are left out, because they still say they are ready: 35 or more accepted sessions, opened in the last hour, not finished (`unfinished1h`), or 85% of the compute the chain measured held by open sessions (`load.used`). Both fields are in `/api/miners` and in the answer of this route.
 - A miner whose latest sessions, about 20, settled at more than 20 points below `rate` is left out too, whatever its other figures say. One whose 24-hour share is that far below comes after the others.
 - A miner that accepts sessions and then leaves them hanging is left out: of the sessions it accepted (`direct6h`), `rate` less 20 points, and at least half, must have settled.
+- With `opening=offer`, a miner seen signing offers in the last 6 hours and with 5 or more sessions in `offer6h` is judged by those: at least `rate` percent must have settled. The two rules about accepting (above and below) are for sessions that wait for the miner.
 - Miners seen accepting come first. A miner with 5 or more sessions in `direct6h` is judged by the share it accepted, others by the share settled in 24 hours.
 - Among those, a miner that often takes over a minute to accept is chosen only when there is no other. At nearly the same price, the most reliable and quickest to accept win.
 - The price is the minimum the miner signs in its own offers, from the offer feed or from offers used on chain, whichever is newer (`offerEscrow` in `/api/miners`, kept for 6 hours). An operator's published price counts when it is higher. Without either, it is the lowest amount paid at least 3 times in 6 hours (`paidEscrow6h`). Failing that too, `/api/miners` may carry an estimate (`likelyEscrow`). A session opened with less than a miner asks is often refused, and the opening fee is lost.
@@ -105,6 +108,7 @@ This route and Auto in the [chat](https://flop.trackingport.com/chat) follow the
 | `max` | Highest escrow in FLOP. Default 3.5. |
 | `rate` | Lowest success rate in percent: sessions accepted when `direct6h` has 5 or more, otherwise sessions settled of those opened in 24 hours. Default 85. |
 | `settled` | Lowest number of sessions settled in 24 hours. Default 0; a miner always needs 20 opened. |
+| `opening` | `accept` (default): you open without a signed offer and the miner has to accept. `offer`: you open with an offer the miner signed. Look for a live one before you pay: about a third of these miners have none at a given moment. |
 
 ```js
 const res = await fetch("https://flop.trackingport.com/api/v1/pick?mode=cheap&max=3.5");
@@ -203,7 +207,7 @@ Every input must be under 5 minutes old, so a miner can leave the list and come 
 [flop.trackingport.com/chat](https://flop.trackingport.com/chat) is a chat with FLOP Testnet miners. Its code isn't in this repository.
 
 - Each answer is paid from your own wallet, straight to the miner. It works with Talisman, SubWallet or the polkadot.js extension.
-- Auto picks the miner: cheapest or fastest, with or without preferring a stronger model, above a success rate you set. You can also choose a miner yourself. Just before paying, the page asks the miner if it is ready; if not, nothing is paid. When the miner has signed its price beforehand, the session opens with that offer at once; otherwise the miner has to accept it first.
+- Auto picks the miner: cheapest or fastest, with or without preferring a stronger model, above a success rate you set. You can also choose a miner yourself. Just before paying, the page asks the miner if it is ready; if not, nothing is paid. You also set the most Auto may pay. When the miner has signed its price beforehand, the session opens with that offer at once; otherwise the miner has to accept it first. While blocks are full, the page offers to add 0.05 FLOP priority.
 - "Sign once" sets a budget, so you don't confirm every question.
 - "Priority" in Settings adds an amount you choose (0.01 to 1 FLOP) to each question's payment, so that it usually waits less when the network is busy. It is off unless you turn it on.
 - The chat remembers lasting things you say about yourself, in your own words, and sends them with later questions on the same subject. You see each one under your question and can undo it, or turn memory off.
