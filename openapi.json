@@ -9,7 +9,7 @@
       "name": "Questions and listing requests",
       "url": "https://github.com/flop-labs/network/issues/1884"
     },
-    "x-site-version": "v101",
+    "x-site-version": "v102",
     "x-updated": "2026-12-24"
   },
   "servers": [
@@ -1720,7 +1720,233 @@
             "type": [
               "object",
               "null"
-            ]
+            ],
+            "description": "GPU cards the miner declared in a transaction it signed itself. The network does not confirm the names.",
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "declared",
+                  "not-declared",
+                  "unknown"
+                ],
+                "description": "not-declared: the chain holds no declaration of this miner. unknown: not read yet, or no way to tell."
+              },
+              "gpu": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Card name. Different cards are joined with \" + \"."
+              },
+              "gpuCount": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1,
+                "description": "All cards together."
+              },
+              "vramGb": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1,
+                "description": "Memory of one card. null when the cards differ; see gpus."
+              },
+              "source": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "miner-declared",
+                  null
+                ]
+              },
+              "gpus": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "count": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "vramMib": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "count",
+                    "vramMib"
+                  ]
+                }
+              },
+              "declaredAt": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              },
+              "declaredAtBlock": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              }
+            },
+            "additionalProperties": true
+          },
+          "calibration": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Compute capacity measured on the network and kept on the chain. null when the chain has none.",
+            "properties": {
+              "version": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "usable": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "measured": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "unit": {
+                "type": "string",
+                "const": "G_n/s"
+              },
+              "measuredAt": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              },
+              "measuredAtBlock": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              }
+            },
+            "additionalProperties": true
+          },
+          "stake": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "own": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^[0-9]+$",
+                "description": "Integer amount in planck (18 decimals)."
+              },
+              "delegated": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^[0-9]+$",
+                "description": "Integer amount in planck (18 decimals)."
+              },
+              "registeredAtBlock": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              }
+            },
+            "additionalProperties": true
+          },
+          "strikes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "description": "Strikes on record on the chain."
+          },
+          "networkTests": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "The network's own test questions to this miner, counted by the chain.",
+            "properties": {
+              "issued": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "completed": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "expired": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "incorrect": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              }
+            },
+            "additionalProperties": true
+          },
+          "chainReadAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When hardware, calibration, stake, strikes and networkTests were read from the chain. About once a day."
+          },
+          "chainReadBlock": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
           },
           "ready": {
             "type": "boolean",
@@ -2008,6 +2234,52 @@
               "null"
             ],
             "description": "First session a paused producer can be drawn for again."
+          },
+          "location": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Where the validator's declared public endpoint is, estimated once a day from its network address. The machine that signs blocks may be elsewhere. null when not known. Data: IP Geolocation by DB-IP (https://db-ip.com), CC BY 4.0.",
+            "properties": {
+              "country": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "city": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "provider": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "asn": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1,
+                "description": "Number of the network the address belongs to."
+              },
+              "source": {
+                "type": "string"
+              },
+              "checkedAt": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              }
+            },
+            "additionalProperties": true
           }
         },
         "additionalProperties": true,

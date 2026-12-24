@@ -1,6 +1,6 @@
 # TrackingPort API for FLOP Testnet (unofficial)
 
-Documents site v101, updated 2026-12-24. The site shows its own version at the bottom of each page.
+Documents site v102, updated 2026-12-24. The site shows its own version at the bottom of each page.
 
 Free, read-only JSON about FLOP Testnet miners, validators and vouchers, served by [flop.trackingport.com](https://flop.trackingport.com). No key or sign-up.
 
@@ -68,14 +68,14 @@ The client keeps each answer for 60 seconds, as the API does, except `pick`, whi
 | Route | What it returns |
 | --- | --- |
 | `GET /api/v1/miners` | Miners and their session endpoints. Filters: `view` (`directory`, `live`, `ready`, `usable`), `model`, `operator`, `verification`, `offer`, `capacity`, `maxMinEscrow`. Paged with `limit` (1–100) and `cursor`. |
-| `GET /api/v1/miners/{address}` | One miner account: activity, every known endpoint, terms, capacity. |
+| `GET /api/v1/miners/{address}` | One miner account: activity, every known endpoint, terms, capacity, and what the chain says about its hardware, stake and network tests. |
 | `GET /api/v1/miners/{address}/offers` | The signed-offer summary for one miner. |
 | `GET /api/v1/miners/{address}/health` | Beta. The last probe of each endpoint of one miner. It doesn't say whether the miner is ready now. |
 | `GET /api/v1/pick` | Beta. One miner to use now and up to two spares. Parameters: `mode`, `model`, `max`, `rate`, `settled`, `opening`. See [Pick a miner](#pick-a-miner). |
 | `GET /api/v1/models` | Beta. Models seen on Testnet, with the number of miners for each. |
 | `GET /api/v1/operators` | Miners grouped by operator, most miners first (no name is verified). Text search with `q`. Paged with `limit` (1–100) and `cursor`. See [Operators](#operators). |
 | `GET /api/v1/validators` | Validators. Filters: `state`, `version`, `inSet`, `activeSet`, `jailed`. `sort` by `state`, `version`, `blocks`, `share`, `balance` or `stake`. Paged with `limit` (1–500) and `cursor`. |
-| `GET /api/v1/validators/{address}` | One validator. |
+| `GET /api/v1/validators/{address}` | One validator, with the `location` of its declared endpoint. |
 | `GET /api/v1/validators/balances` | Free, reserved and frozen balance of every validator. |
 | `GET /api/vouchers` | Testnet voucher streams toward the genesis airdrop (beta). |
 | `GET /api/v1/network/stats` | Beta. Testnet totals in four sections: miners, validators, vouchers and chain. |
@@ -141,7 +141,7 @@ An answer from December 22, 2026, with `backups` and some fields left out:
 - Good miners are shared among callers, so two calls can differ.
 - The strong modes prefer the largest model. `cheap-strong` takes a larger one only when it costs a little more. Ask again before each new session.
 - Before you pay, ask the miner itself if it is ready. It is free: `POST {endpoint}/session/info-proof` with `{"challenge": "<64 random hex digits>", "version": 2}`. `"ready": false` means it cannot start a session now, so take the next spare. The chat does this before every payment.
-- If your payment is not in a block after two minutes, it can still arrive: the official SDK stops waiting then, so look for the channel on chain before you pay again. When the network is busy, a small tip on the transaction usually shortens the wait.
+- If your payment is not in a block after two minutes, it can still arrive: the official SDK stops waiting then, so look for the channel on chain before you pay again. When the network is busy, a small tip on the transaction usually shortens the wait. The tip only counts up to a point: among payments that reach it, the network takes the ones that expire first, so sign for a short life (32 or 64 blocks) instead of the default.
 - If a session fails, use `backups` in order, or ask again.
 - `minEscrowSource` is `signed-offer`, `operator-list` or `paid-on-chain-6h`.
 - `minEscrow: null` means the price is unknown, not free. `likelyEscrowFlop` may then give an estimate, and `likelyEscrowSource` says from what: the miner's own mixed results (`paid-mixed`), its operator's other miners (`same-operator`) or its own offer of the last 48 hours (`older-offer`). The miner may refuse it.
@@ -178,6 +178,7 @@ curl -s 'https://flop.trackingport.com/api/v1/network/stats'
 
 - Validator rows: `producer` holds a producer seat this session, `nextProducer` in the next one, and `finalityMember` is in the committee that finalizes blocks. `null` means unknown.
 - The validator list also has `committees` (with `nextSessionAt`) and `rewardPeriod` (with `blocksLeft` and an estimated `etaAt`).
+- `location` has the `country`, `city`, `provider` and `asn` of the public endpoint a validator declared, or is `null`. It is an estimate by [DB-IP](https://db-ip.com) Lite (CC BY 4.0), and the machine that signs blocks may be somewhere else. The network address of a validator is never given.
 - There can be more than 500 validators, so follow `nextCursor`.
 - Vouchers: `streams` has `agent`, `fee` and `block`, each with `supply` and `holders`. `period` is the current reward period. `miners` maps an address to `[fee, block]` vouchers; it covers part of the accounts, not all holders.
 - The same data as pages: [validators](https://flop.trackingport.com/validators) and [miners](https://flop.trackingport.com/miners).
@@ -216,6 +217,7 @@ Every input must be under 5 minutes old, so a miner can leave the list and come 
 - Amounts are integer strings in planck, 18 decimals: `"480000000000000000"` is 0.48 FLOP. Parse them as big integers. Voucher totals are the exception: decimal strings of vouchers in `/api/v1/network/stats`, plain numbers in `/api/vouchers`.
 - Times are UTC, ISO 8601. Each answer says when its inputs were read (`generatedAt`, `liveAt`, `proofAt`, `balanceAt`, `versionsAt`). `stale: true` means a source is behind.
 - Validator data is read by TrackingPort's own node about every 5 minutes, over the last 600 blocks. `share` is blocks produced divided by blocks expected: `1` is as expected, `1.12` is 112%.
+- `hardware`, `calibration`, `stake`, `strikes` and `networkTests` of `/api/v1/miners/{address}` are read from the chain about once a day; `chainReadAt` says when. The GPU names are what the miner declared itself, not confirmed by the network: `status` is `declared`, `not-declared` or `unknown`.
 - Miner pages come from a snapshot rebuilt about every 5 minutes. If `generatedAt` changes while you page, start again from the first page.
 - Answers are cached for 60 seconds, except `/api/v1/pick`, which isn't cached; please don't poll it faster than that. `/api/v1/miners`, `/api/v1/miners/{address}`, its `/offers` and `/health`, `/api/v1/models`, `/api/v1/network/stats`, `/api/v1/network/history`, `/api/v1/validators` and `/api/v1/validators/{address}` send an `ETag`: send it back as `If-None-Match` and an unchanged answer is a `304`.
 - Unknown parameters are refused with `400`, so don't add cache-busting parameters.
