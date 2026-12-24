@@ -1,6 +1,6 @@
 # TrackingPort API for FLOP Testnet (unofficial)
 
-Documents site v97, updated 2026-12-24. The site shows its own version at the bottom of each page.
+Documents site v98, updated 2026-12-24. The site shows its own version at the bottom of each page.
 
 Free, read-only JSON about FLOP Testnet miners, validators and vouchers, served by [flop.trackingport.com](https://flop.trackingport.com). No key or sign-up.
 
@@ -187,7 +187,7 @@ Your miner must be running and ready to serve. Never enter a seed phrase or priv
 
 1. Open [flop.trackingport.com/miners/submit](https://flop.trackingport.com/miners/submit) and enter the miner account (SS58) and its public HTTPS address. Or post both in [flop-labs/network#1884](https://github.com/flop-labs/network/issues/1884).
 2. The site asks that address to sign a fresh random challenge with its session key (`POST /session/info-proof`), and checks that the miner account used that key on chain. The miner is listed once it answers correctly.
-3. Endpoints are checked again about every 2 hours. `endpointOwnership` shows the result.
+3. Endpoints are checked again about every 2 hours, and about every 15 minutes while one isn't ready or has just stopped answering. `endpointOwnership` shows the result.
 
 **Ready** is stricter than listed or verified. A miner is Ready only while all of these pass:
 
