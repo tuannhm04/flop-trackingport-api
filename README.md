@@ -1,6 +1,6 @@
 # TrackingPort API for FLOP Testnet (unofficial)
 
-Documents site v96, updated 2026-12-24. The site shows its own version at the bottom of each page.
+Documents site v97, updated 2026-12-24. The site shows its own version at the bottom of each page.
 
 Free, read-only JSON about FLOP Testnet miners, validators and vouchers, served by [flop.trackingport.com](https://flop.trackingport.com). No key or sign-up.
 
@@ -83,7 +83,7 @@ The client keeps each answer for 60 seconds, as the API does, except `pick`, whi
 
 ## Pick a miner
 
-`GET /api/v1/pick` chooses among miners that settled a session in the last 20 minutes.
+`GET /api/v1/pick` chooses among miners that are working now.
 
 A session opened without a signed offer waits until the miner accepts it, and some miners rarely do. `GET /api/miners` shows this per miner as `direct6h`: of the sessions opened that way over 6 hours, how many were decided (`opened`), accepted (`accepted`), ended after that (`ended`) and settled (`settled`). It also shows how long the miner took to accept: `timed` sessions, `within60s` of them within 60 seconds, and the middle time in seconds, `medianSec`. These three are missing when none was timed. The field is missing when nobody opened one: unknown, not zero.
 
@@ -91,23 +91,19 @@ A session opened with an offer the miner signed runs at once. Those are counted 
 
 Miners with a checked endpoint and an active registration but no session in 24 hours are apart, in `newMiners`. Neither this route nor Auto chooses them.
 
-This route with `opening=offer` and Auto in the [chat](https://flop.trackingport.com/chat) follow the same rules:
+Auto in the [chat](https://flop.trackingport.com/chat) chooses the same way as this route with `opening=offer`:
 
-- Overloaded miners are left out, because they still say they are ready: 35 or more accepted sessions, opened in the last hour, not finished (`unfinished1h`), or 85% of the compute the chain measured held by open sessions (`load.used`). Both fields are in `/api/miners` and in the answer of this route.
-- A miner whose latest sessions, about 20, settled at more than 20 points below `rate` is left out too, whatever its other figures say. One whose 24-hour share is that far below comes after the others.
-- A miner that accepts sessions and then leaves them hanging is left out: of the sessions it accepted (`direct6h`), `rate` less 20 points, and at least half, must have settled.
-- With `opening=offer`, a miner seen signing offers in the last 6 hours and with 5 or more sessions in `offer6h` is judged by those: at least `rate` percent must have settled. The two rules about accepting (above and below) are for sessions that wait for the miner.
-- Miners seen accepting come first. A miner with 5 or more sessions in `direct6h` is judged by the share it accepted, others by the share settled in 24 hours.
-- Among those, a miner that often takes over a minute to accept is chosen only when there is no other. At nearly the same price, the most reliable and quickest to accept win.
-- The price is the minimum the miner signs in its own offers, from the offer feed or from offers used on chain, whichever is newer (`offerEscrow` in `/api/miners`, kept for 6 hours). An operator's published price counts when it is higher. Without either, it is the lowest amount paid at least 3 times in 6 hours (`paidEscrow6h`). Failing that too, `/api/miners` may carry an estimate (`likelyEscrow`). A session opened with less than a miner asks is often refused, and the opening fee is lost.
+- Overloaded miners, and miners that failed too many sessions lately, are left out.
+- Miners are judged by sessions opened the way you will open yours.
+- The price is the minimum the miner signs in its own offers, from the offer feed or from offers used on chain, whichever is newer (`offerEscrow` in `/api/miners`, kept for 6 hours). An operator's published price counts when it is higher. Without either, it is the lowest amount often paid lately (`paidEscrow6h`). Failing that too, `/api/miners` may carry an estimate (`likelyEscrow`). A session opened with less than a miner asks is often refused, and the opening fee is lost.
 
 | Parameter | Meaning |
 | --- | --- |
 | `mode` | `cheap`, `cheap-strong` (default), `fast` or `fast-strong`. "strong" takes the largest model within `max`; "fast" uses the compute the chain measured. |
 | `model` | Only this model, e.g. `qwen/qwen3-14b`. Ids are in `/api/v1/models`. |
 | `max` | Highest escrow in FLOP. Default 3.5. |
-| `rate` | Lowest success rate in percent: sessions accepted when `direct6h` has 5 or more, otherwise sessions settled of those opened in 24 hours. Default 85. |
-| `settled` | Lowest number of sessions settled in 24 hours. Default 0; a miner always needs 20 opened. |
+| `rate` | Lowest success rate in percent, from the miner's recent sessions. Default 85. |
+| `settled` | Lowest number of sessions settled in 24 hours. Default 0. |
 | `opening` | `accept` (default): you open without a signed offer and the miner has to accept. `offer`: you open with an offer the miner signed. Look for a live one before you pay: about a third of these miners have none at a given moment. |
 
 ```js
@@ -142,8 +138,8 @@ An answer from December 22, 2026, with `backups` and some fields left out:
 ```
 
 - `miner` is `null` when nobody fits, and `reason` says why, e.g. `no-miner-within-max`. Don't fall back to an old answer.
-- So that one miner does not get every visitor, the choice is by chance among about four that pass all of this, more often the ones with room left, when that costs at most 0.15 FLOP more than the cheapest in mode `cheap`, or 0.4 in the others. So two calls can differ.
-- The strong modes prefer the largest model. `cheap-strong` takes a larger one only when it costs at most 0.4 FLOP more; models down to 40% of its size may share the visitors. Ask again before each new session.
+- Good miners are shared among callers, so two calls can differ.
+- The strong modes prefer the largest model. `cheap-strong` takes a larger one only when it costs a little more. Ask again before each new session.
 - Before you pay, ask the miner itself if it is ready. It is free: `POST {endpoint}/session/info-proof` with `{"challenge": "<64 random hex digits>", "version": 2}`. `"ready": false` means it cannot start a session now, so take the next spare. The chat does this before every payment.
 - If your payment is not in a block after two minutes, it can still arrive: the official SDK stops waiting then, so look for the channel on chain before you pay again. When the network is busy, a small tip on the transaction usually shortens the wait.
 - If a session fails, use `backups` in order, or ask again.

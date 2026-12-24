@@ -9,7 +9,7 @@
       "name": "Questions and listing requests",
       "url": "https://github.com/flop-labs/network/issues/1884"
     },
-    "x-site-version": "v96",
+    "x-site-version": "v97",
     "x-updated": "2026-12-24"
   },
   "servers": [
@@ -998,7 +998,7 @@
           "Miners"
         ],
         "summary": "One miner to use now, and two spares",
-        "description": "Chooses by the same rules as Auto in the TrackingPort chat (which uses opening=offer), among miners that settled a session in the last 20 minutes. Overloaded miners are left out: 35 or more accepted sessions, opened in the last hour, not finished (unfinished1h), or 85% of the compute the chain measured in use (load). So are those whose latest sessions, about 20, settled at more than 20 points below the rate. Miners seen to accept sessions opened without a signed offer come first. Among those, a miner that often takes over a minute to accept is chosen only when there is no other, and at nearly the same price the most reliable and quickest to accept win. So that one miner does not get every visitor, the choice is by chance among about four that pass all of this, more often the ones with room left, when that costs at most 0.15 FLOP more than the cheapest in mode cheap, or 0.4 in the others, so two calls can differ. miner is null when nobody fits; reason says why. This answer comes from a list rebuilt about every 15 minutes, so ask the miner itself before you pay: POST {endpoint}/session/info-proof with a random challenge is free, and \"ready\": false means it cannot start a session now. Beta: fields can still change.",
+        "description": "Chooses by the same rules as Auto in the TrackingPort chat (which uses opening=offer), among miners that are working now. Overloaded miners, and miners that failed too many sessions lately, are left out. Good miners are shared among callers, so two calls can differ. miner is null when nobody fits; reason says why. This answer comes from a list rebuilt about every 15 minutes, so ask the miner itself before you pay: POST {endpoint}/session/info-proof with a random challenge is free, and \"ready\": false means it cannot start a session now. Beta: fields can still change.",
         "parameters": [
           {
             "name": "mode",
@@ -1039,7 +1039,7 @@
             "name": "rate",
             "in": "query",
             "required": false,
-            "description": "Lowest success rate in percent: sessions accepted of those opened without a signed offer in 6 hours when the miner had 5 or more (direct6h), otherwise sessions settled of those opened in 24 hours. Of the sessions it accepted, that rate less 20 points and at least half must have settled; sessions left hanging count as not settled.",
+            "description": "Lowest success rate in percent, from the miner's recent sessions.",
             "schema": {
               "type": "integer",
               "minimum": 1,
@@ -1051,7 +1051,7 @@
             "name": "settled",
             "in": "query",
             "required": false,
-            "description": "Lowest number of sessions settled in 24 h. A miner always needs 20 opened.",
+            "description": "Lowest number of sessions settled in 24 h.",
             "schema": {
               "type": "integer",
               "minimum": 0,
@@ -1062,7 +1062,7 @@
             "name": "opening",
             "in": "query",
             "required": false,
-            "description": "How you will open the session. accept: without a signed offer, so the miner has to accept it first; miners are judged by how they treated such sessions (direct6h). offer: with an offer the miner signed, as the chat does; a miner seen signing offers in the last 6 hours is then judged by the sessions opened that way (offer6h): at least the rate must have settled. With fewer than 5 of them it is judged as with accept. Look for a live offer before you pay: about a third of these miners have none at a given moment.",
+            "description": "How you will open the session. accept: without a signed offer, so the miner has to accept it first. offer: with an offer the miner signed, as the chat does. Miners are judged by sessions opened the same way. Look for a live offer before you pay: about a third of these miners have none at a given moment.",
             "schema": {
               "type": "string",
               "enum": [
