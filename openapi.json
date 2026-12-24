@@ -9,7 +9,7 @@
       "name": "Questions and listing requests",
       "url": "https://github.com/flop-labs/network/issues/1884"
     },
-    "x-site-version": "v98",
+    "x-site-version": "v99",
     "x-updated": "2026-12-24"
   },
   "servers": [
@@ -95,7 +95,7 @@
             "name": "operator",
             "in": "query",
             "required": false,
-            "description": "Operator name substring, case-insensitive (self-reported).",
+            "description": "Operator name substring, case-insensitive: what the operator posted, or the domain the miner answers on.",
             "schema": {
               "type": "string"
             },
@@ -1463,7 +1463,7 @@
           },
           "identity": {
             "type": "string",
-            "description": "Always unverified: names are what operators posted."
+            "description": "Always unverified: a name is what the operator posted, or the domain the miner answers on."
           },
           "source": {
             "type": [
@@ -1507,7 +1507,8 @@
             "type": [
               "string",
               "null"
-            ]
+            ],
+            "description": "operator-posted: posted in public under this name. self-reported: given on this site. curated: listed by hand. endpoint-domain: the domain the miner answers on, because no operator gave a name."
           },
           "postedBy": {
             "type": [
@@ -1819,7 +1820,8 @@
                   "type": "string"
                 },
                 "grouping": {
-                  "type": "string"
+                  "type": "string",
+                  "description": "shared-public-poster: posted by the same person or list. endpoint-domain: same domain. miner-account: one miner on its own."
                 },
                 "postedBy": {
                   "type": [

@@ -1,6 +1,6 @@
 # TrackingPort API for FLOP Testnet (unofficial)
 
-Documents site v98, updated 2026-12-24. The site shows its own version at the bottom of each page.
+Documents site v99, updated 2026-12-24. The site shows its own version at the bottom of each page.
 
 Free, read-only JSON about FLOP Testnet miners, validators and vouchers, served by [flop.trackingport.com](https://flop.trackingport.com). No key or sign-up.
 
@@ -73,7 +73,7 @@ The client keeps each answer for 60 seconds, as the API does, except `pick`, whi
 | `GET /api/v1/miners/{address}/health` | Beta. The last probe of each endpoint of one miner. It doesn't say whether the miner is ready now. |
 | `GET /api/v1/pick` | Beta. One miner to use now and up to two spares. Parameters: `mode`, `model`, `max`, `rate`, `settled`, `opening`. See [Pick a miner](#pick-a-miner). |
 | `GET /api/v1/models` | Beta. Models seen on Testnet, with the number of miners for each. |
-| `GET /api/v1/operators` | Miners grouped by operator, most miners first (names are self-reported). Text search with `q`. Paged with `limit` (1–100) and `cursor`. See [Operators](#operators). |
+| `GET /api/v1/operators` | Miners grouped by operator, most miners first (no name is verified). Text search with `q`. Paged with `limit` (1–100) and `cursor`. See [Operators](#operators). |
 | `GET /api/v1/validators` | Validators. Filters: `state`, `version`, `inSet`, `activeSet`, `jailed`. `sort` by `state`, `version`, `blocks`, `share`, `balance` or `stake`. Paged with `limit` (1–500) and `cursor`. |
 | `GET /api/v1/validators/{address}` | One validator. |
 | `GET /api/v1/validators/balances` | Free, reserved and frozen balance of every validator. |
@@ -157,7 +157,8 @@ curl -s 'https://flop.trackingport.com/api/v1/operators?limit=1'
 
 | Field | Meaning |
 | --- | --- |
-| `name`, `postedBy` | What the operator posted. `identity` is always `unverified`. |
+| `name` | What the operator posted, or else the domain its miners answer on. `identity` is always `unverified`. |
+| `grouping`, `postedBy` | `shared-public-poster`: posted by the same person or list, named in `postedBy`. `endpoint-domain`: same domain. `miner-account`: one miner on its own. |
 | `minerCount`, `minerAddresses` | The miner accounts in the group. |
 | `endpointCount` | Known endpoints. |
 | `verifiedEndpointCount` | Endpoints that passed the latest check: they answered with the session key this miner uses on chain. It does not verify who the operator is. |
