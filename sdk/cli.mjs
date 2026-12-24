@@ -17,6 +17,7 @@ Rules
   --rate <1-100>   lowest percent of sessions accepted in 6 h, or settled in 24 h
                    when too few were seen, default 85
   --settled <n>    lowest number of sessions settled in 24 h, default 0
+  --opening <how>  accept (default): the miner has to accept; offer: you open with an offer it signed
 
 Lists and details
   flop-tp ready              miners that pass every check now (often none)
@@ -46,7 +47,7 @@ const REASONS = {
 };
 
 class Usage extends Error {}
-const TAKES = { ready: ["model", "max", "limit"], usable: ["model", "max", "limit"], cheapest: ["model", "max", "limit"], pick: ["model", "max", "mode", "rate", "settled"], miner: [], models: ["limit"], validator: [], stats: [] };
+const TAKES = { ready: ["model", "max", "limit"], usable: ["model", "max", "limit"], cheapest: ["model", "max", "limit"], pick: ["model", "max", "mode", "rate", "settled", "opening"], miner: [], models: ["limit"], validator: [], stats: [] };
 // Names and addresses of endpoints come from strangers: no control characters may reach the terminal.
 const clean = (x) => String(x ?? "").replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, "").slice(0, 200);
 const out = (text = "") => process.stdout.write(text + "\n");
@@ -69,14 +70,14 @@ const settled = (a) => (a?.opened24h ? `${a.settled24h ?? 0}/${a.opened24h}` : "
 function read(argv) {
   let parsed;
   try {
-    parsed = parseArgs({ args: argv, allowPositionals: true, options: { model: { type: "string" }, max: { type: "string" }, limit: { type: "string" }, mode: { type: "string" }, rate: { type: "string" }, settled: { type: "string" }, json: { type: "boolean" }, help: { type: "boolean", short: "h" }, version: { type: "boolean", short: "v" } } });
+    parsed = parseArgs({ args: argv, allowPositionals: true, options: { model: { type: "string" }, max: { type: "string" }, limit: { type: "string" }, mode: { type: "string" }, rate: { type: "string" }, settled: { type: "string" }, opening: { type: "string" }, json: { type: "boolean" }, help: { type: "boolean", short: "h" }, version: { type: "boolean", short: "v" } } });
   } catch (e) {
     throw new Usage(e.message.split("\n")[0]);
   }
   const { values, positionals: [command = "pick", address, ...more] } = parsed;
   if (values.help || values.version) return { values };
   if (!Object.hasOwn(TAKES, command)) throw new Usage("unknown command: " + clean(command));
-  for (const name of ["model", "max", "limit", "mode", "rate", "settled"]) if (values[name] !== undefined && !TAKES[command].includes(name)) throw new Usage(`${command} does not take --${name}`);
+  for (const name of ["model", "max", "limit", "mode", "rate", "settled", "opening"]) if (values[name] !== undefined && !TAKES[command].includes(name)) throw new Usage(`${command} does not take --${name}`);
   const wantsAddress = command === "miner" || command === "validator";
   if (more.length || (address !== undefined && !wantsAddress)) throw new Usage("too many arguments");
   if (wantsAddress && !address) throw new Usage(`${command} needs an address`);
@@ -84,12 +85,13 @@ function read(argv) {
   if (values.limit !== undefined && !/^[1-9]\d{0,3}$/.test(values.limit)) throw new Usage("--limit is a number from 1 to 9999");
   if (values.mode !== undefined && !["cheap", "cheap-strong", "fast", "fast-strong"].includes(values.mode)) throw new Usage("--mode is cheap, cheap-strong, fast or fast-strong");
   if (values.rate !== undefined && !/^(?:100|[1-9]\d?)$/.test(values.rate)) throw new Usage("--rate is a whole percent from 1 to 100");
+  if (values.opening !== undefined && !["accept", "offer"].includes(values.opening)) throw new Usage("--opening is accept or offer");
   if (values.settled !== undefined && !/^(?:0|[1-9]\d{0,5})$/.test(values.settled)) throw new Usage("--settled is a whole number of sessions");
   return { command, address, values };
 }
 
 async function run({ command, address, values }, api) {
-  const { model, max, mode, rate, settled: atLeast, json: asJson } = values, limit = Number(values.limit ?? 20);
+  const { model, max, mode, rate, settled: atLeast, opening, json: asJson } = values, limit = Number(values.limit ?? 20);
   if (command === "ready" || command === "usable" || command === "cheapest") {
     const list = await api[command]({ model, max }), rows = list.data.slice(0, limit);
     if (asJson) json({ ...list, total: list.data.length, data: rows });
@@ -104,7 +106,7 @@ async function run({ command, address, values }, api) {
     return rows.length ? 0 : 3;
   }
   if (command === "pick") {
-    const p = await api.pick({ mode, model, max, rate, settled: atLeast });
+    const p = await api.pick({ mode, model, max, rate, settled: atLeast, opening });
     const q = p.request ?? {}, rules = `Rules: ${clean(q.mode)}${q.model ? ", " + clean(q.model) : ""}, up to ${clean(q.maxFlop)} FLOP, at least ${clean(q.minSuccessRate)}% accepted or settled${q.minSettled24h ? `, at least ${clean(q.minSettled24h)} sessions settled` : ""}.`;
     if (asJson) json(p);
     else if (!p.miner) out("No miner fits: " + (Object.hasOwn(REASONS, p.reason) ? REASONS[p.reason] : clean(p.reason)) + "\n" + rules);
