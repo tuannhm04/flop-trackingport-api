@@ -9,7 +9,7 @@
       "name": "Questions and listing requests",
       "url": "https://github.com/flop-labs/network/issues/1884"
     },
-    "x-site-version": "v99",
+    "x-site-version": "v100",
     "x-updated": "2026-12-24"
   },
   "servers": [
@@ -1062,7 +1062,7 @@
             "name": "opening",
             "in": "query",
             "required": false,
-            "description": "How you will open the session. accept: without a signed offer, so the miner has to accept it first. offer: with an offer the miner signed, as the chat does. Miners are judged by sessions opened the same way. Look for a live offer before you pay: about a third of these miners have none at a given moment.",
+            "description": "How you will open the session. accept: without a signed offer, so the miner has to accept it first. offer: with an offer the miner signed, as the chat does. Miners are judged by sessions opened the same way. Look for a live offer before you pay: about a third of these miners have none at a given moment. The price can be lower than on the operator's list and is only for a session opened with an offer: without one, ask again with accept.",
             "schema": {
               "type": "string",
               "enum": [
@@ -1520,7 +1520,8 @@
             "type": [
               "string",
               "null"
-            ]
+            ],
+            "description": "Where the operator posted the miner. null when it is only known from a list of many operators' miners."
           },
           "advertisedModel": {
             "type": [
@@ -3877,7 +3878,7 @@
               "paid-on-chain-6h",
               "unknown"
             ],
-            "description": "signed-offer: the newest minimum in the miner's own signed offers, from the offer feed or from offers used on chain, kept for 6 hours. operator-list: its operator's list, used when higher. paid-on-chain-6h: the lowest escrow it was paid several times in 6 hours, only when it asks nowhere; it can be out of date."
+            "description": "signed-offer: the newest minimum in the miner's own signed offers, from the offer feed or from offers used on chain, kept for 6 hours. operator-list: its operator's list, used when higher. With opening=offer a miner that lately finished sessions for less than that list is given at the lower price. paid-on-chain-6h: the lowest escrow it was paid several times in 6 hours, when it asks nowhere, or with opening=offer when its list asks more; it can be out of date."
           },
           "minEscrowList": {
             "type": "string"

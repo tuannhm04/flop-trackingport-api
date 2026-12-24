@@ -1,6 +1,6 @@
 # TrackingPort API for FLOP Testnet (unofficial)
 
-Documents site v99, updated 2026-12-24. The site shows its own version at the bottom of each page.
+Documents site v100, updated 2026-12-24. The site shows its own version at the bottom of each page.
 
 Free, read-only JSON about FLOP Testnet miners, validators and vouchers, served by [flop.trackingport.com](https://flop.trackingport.com). No key or sign-up.
 
@@ -95,7 +95,7 @@ Auto in the [chat](https://flop.trackingport.com/chat) chooses the same way as t
 
 - Overloaded miners, and miners that failed too many sessions lately, are left out.
 - Miners are judged by sessions opened the way you will open yours.
-- The price is the minimum the miner signs in its own offers, from the offer feed or from offers used on chain, whichever is newer (`offerEscrow` in `/api/miners`, kept for 6 hours). An operator's published price counts when it is higher. Without either, it is the lowest amount often paid lately (`paidEscrow6h`). Failing that too, `/api/miners` may carry an estimate (`likelyEscrow`). A session opened with less than a miner asks is often refused, and the opening fee is lost.
+- The price is the minimum the miner signs in its own offers, from the offer feed or from offers used on chain, whichever is newer (`offerEscrow` in `/api/miners`, kept for 6 hours). An operator's published price counts when it is higher. The exception is `opening=offer`: where a miner lately finished sessions for less than that list, you get the lower price, never below what it signed. Without either, it is the lowest amount often paid lately (`paidEscrow6h`). Failing that too, `/api/miners` may carry an estimate (`likelyEscrow`). A session opened with less than a miner asks is often refused, and the opening fee is lost.
 
 | Parameter | Meaning |
 | --- | --- |
@@ -104,7 +104,7 @@ Auto in the [chat](https://flop.trackingport.com/chat) chooses the same way as t
 | `max` | Highest escrow in FLOP. Default 3.5. |
 | `rate` | Lowest success rate in percent, from the miner's recent sessions. Default 85. |
 | `settled` | Lowest number of sessions settled in 24 hours. Default 0. |
-| `opening` | `accept` (default): you open without a signed offer and the miner has to accept. `offer`: you open with an offer the miner signed. Look for a live one before you pay: about a third of these miners have none at a given moment. |
+| `opening` | `accept` (default): you open without a signed offer and the miner has to accept. `offer`: you open with an offer the miner signed. Look for a live one before you pay: about a third of these miners have none at a given moment. The price can be lower than on the operator's list and is only for a session opened with an offer: without one, ask again with `accept`. |
 
 ```js
 const res = await fetch("https://flop.trackingport.com/api/v1/pick?mode=cheap&max=3.5");
@@ -209,7 +209,7 @@ Every input must be under 5 minutes old, so a miner can leave the list and come 
 - "Priority" in Settings adds an amount you choose (0.01 to 1 FLOP) to each question's payment, so that it usually waits less when the network is busy. It is off unless you turn it on.
 - The chat remembers lasting things you say about yourself, in your own words, and sends them with later questions on the same subject. You see each one under your question and can undo it, or turn memory off.
 - If a miner never answers, the escrow is refunded after the channel expires. The [refunds page](https://flop.trackingport.com/refunds) checks any wallet.
-- The site relays the requests, so it can see your question and the answer. After you connect a wallet and sign, your chats, and what the chat remembers about you, are saved on the site. They are encrypted with a key the site holds, so its operator can technically read them. You can turn saving off in Settings.
+- The site relays the requests, so it can see your question and the answer. After you connect a wallet and sign, your chats, your settings, and what the chat remembers about you are saved on the site. They are encrypted with a key the site holds, so its operator can technically read them. You can turn saving off in Settings.
 
 ## Things to know
 
