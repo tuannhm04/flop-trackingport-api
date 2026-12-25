@@ -9,8 +9,8 @@
       "name": "Questions and listing requests",
       "url": "https://github.com/flop-labs/network/issues/1884"
     },
-    "x-site-version": "v103",
-    "x-updated": "2026-12-24"
+    "x-site-version": "v106",
+    "x-updated": "2026-12-26"
   },
   "servers": [
     {
@@ -1162,7 +1162,7 @@
           }
         },
         "additionalProperties": true,
-        "description": "Compute-channel activity read from the chain. null when the account had no channel in the window."
+        "description": "Compute-channel activity read from the chain. null when the account had no channel in the window. Also null while history.status is \"updating\"."
       },
       "EndpointOwnership": {
         "type": "object",
@@ -1600,8 +1600,11 @@
             "format": "date-time"
           },
           "total": {
-            "type": "integer",
-            "description": "Rows matching the filters, all pages."
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Rows matching the filters, all pages. null in view=live and view=ready while history.status is \"updating\"."
           },
           "nextCursor": {
             "type": [
@@ -1621,6 +1624,9 @@
           },
           "stale": {
             "type": "boolean"
+          },
+          "history": {
+            "$ref": "#/components/schemas/HistoryState"
           }
         },
         "additionalProperties": true,
@@ -1960,6 +1966,9 @@
           },
           "registration": {
             "$ref": "#/components/schemas/Registration"
+          },
+          "history": {
+            "$ref": "#/components/schemas/HistoryState"
           }
         },
         "additionalProperties": true,
@@ -2720,6 +2729,9 @@
           "stale": {
             "type": "boolean",
             "description": "The registry snapshot is older than 45 minutes."
+          },
+          "history": {
+            "$ref": "#/components/schemas/HistoryState"
           }
         },
         "additionalProperties": true
@@ -2770,7 +2782,10 @@
             ],
             "properties": {
               "miners": {
-                "type": "integer",
+                "type": [
+                  "integer",
+                  "null"
+                ],
                 "minimum": 0,
                 "description": "Accounts with this model in their channel activity at observedAt."
               },
@@ -2783,7 +2798,10 @@
                 "description": "Of those, accounts in the live view (activity no older than 45 min and at least one channel opened in 24 h). null when activity is stale."
               },
               "latestModelMiners": {
-                "type": "integer",
+                "type": [
+                  "integer",
+                  "null"
+                ],
                 "minimum": 0,
                 "description": "Accounts whose most recent channel used this model."
               },
@@ -3024,7 +3042,7 @@
               "null"
             ],
             "minimum": 0,
-            "description": "Miners in view=ready. null when the signed offers were last read more than 15 minutes ago."
+            "description": "Miners in view=ready. null when the signed offers were last read more than 15 minutes ago. Also null while history.status is \"updating\"."
           },
           "readyStatus": {
             "type": "string",
@@ -3076,6 +3094,9 @@
               "live-fallback",
               null
             ]
+          },
+          "history": {
+            "$ref": "#/components/schemas/HistoryState"
           }
         },
         "additionalProperties": true
@@ -4514,6 +4535,28 @@
             }
           }
         }
+      },
+      "HistoryState": {
+        "type": "object",
+        "required": [
+          "status",
+          "countedAt"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "updating"
+          },
+          "countedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Last reading of the sessions, the same as liveAt."
+          }
+        },
+        "description": "Only present while our session counter is behind. The miners, prices and capacity are current; session counts are null, not 0, and no miner is shown as Ready."
       }
     }
   }

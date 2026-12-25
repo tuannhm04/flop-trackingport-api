@@ -1,6 +1,6 @@
 # TrackingPort API for FLOP Testnet (unofficial)
 
-Documents site v103, updated 2026-12-24. The site shows its own version at the bottom of each page.
+Documents site v106, updated 2026-12-26. The site shows its own version at the bottom of each page.
 
 Free, read-only JSON about FLOP Testnet miners, validators and vouchers, served by [flop.trackingport.com](https://flop.trackingport.com). No key or sign-up.
 
@@ -215,7 +215,7 @@ Every input must be under 5 minutes old, so a miner can leave the list and come 
 ## Things to know
 
 - Amounts are integer strings in planck, 18 decimals: `"480000000000000000"` is 0.48 FLOP. Parse them as big integers. Voucher totals are the exception: decimal strings of vouchers in `/api/v1/network/stats`, plain numbers in `/api/vouchers`.
-- Times are UTC, ISO 8601. Each answer says when its inputs were read (`generatedAt`, `liveAt`, `proofAt`, `balanceAt`, `versionsAt`). `stale: true` means a source is behind.
+- Times are UTC, ISO 8601. Each answer says when its inputs were read (`generatedAt`, `liveAt`, `proofAt`, `balanceAt`, `versionsAt`). `stale: true` means a source is behind. `history.status: "updating"` means the miner list is current but our session counter is catching up: until then activity and the totals that need it are `null`, not zero.
 - Validator data is read by TrackingPort's own node about every 5 minutes, over the last 600 blocks. `share` is blocks produced divided by blocks expected: `1` is as expected, `1.12` is 112%.
 - `hardware`, `calibration`, `stake`, `strikes` and `networkTests` of `/api/v1/miners/{address}` are read from the chain about once a day; `chainReadAt` says when. The GPU names are what the miner declared itself, not confirmed by the network: `status` is `declared`, `not-declared` or `unknown`.
 - Miner pages come from a snapshot rebuilt about every 5 minutes. If `generatedAt` changes while you page, start again from the first page.
