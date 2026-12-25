@@ -9,7 +9,7 @@
       "name": "Questions and listing requests",
       "url": "https://github.com/flop-labs/network/issues/1884"
     },
-    "x-site-version": "v106",
+    "x-site-version": "v107",
     "x-updated": "2026-12-26"
   },
   "servers": [
@@ -1604,7 +1604,7 @@
               "integer",
               "null"
             ],
-            "description": "Rows matching the filters, all pages. null in view=live and view=ready while history.status is \"updating\"."
+            "description": "Rows matching the filters, all pages. null in view=live and view=ready while history.status is \"updating\". Also null in view=ready, view=usable and offer=current while offers.status is \"unavailable\"."
           },
           "nextCursor": {
             "type": [
@@ -1627,6 +1627,9 @@
           },
           "history": {
             "$ref": "#/components/schemas/HistoryState"
+          },
+          "offers": {
+            "$ref": "#/components/schemas/OffersState"
           }
         },
         "additionalProperties": true,
@@ -3042,7 +3045,7 @@
               "null"
             ],
             "minimum": 0,
-            "description": "Miners in view=ready. null when the signed offers were last read more than 15 minutes ago. Also null while history.status is \"updating\"."
+            "description": "Miners in view=ready. null when the signed offers were last read more than 15 minutes ago. Also null while history.status is \"updating\". Also null while FLOP's list of signed offers cannot be read."
           },
           "readyStatus": {
             "type": "string",
@@ -3058,7 +3061,7 @@
               "null"
             ],
             "minimum": 0,
-            "description": "Miners in view=usable. null together with ready."
+            "description": "Miners in view=usable. null together with ready. Also null while FLOP's list of signed offers cannot be read."
           },
           "observedAt": {
             "type": [
@@ -4557,6 +4560,19 @@
           }
         },
         "description": "Only present while our session counter is behind. The miners, prices and capacity are current; session counts are null, not 0, and no miner is shown as Ready."
+      },
+      "OffersState": {
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "unavailable"
+          }
+        },
+        "description": "Only present while FLOP's list of signed offers cannot be read. Totals that need it are null, not 0."
       }
     }
   }
