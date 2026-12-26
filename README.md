@@ -1,6 +1,6 @@
 # TrackingPort API for FLOP Testnet (unofficial)
 
-Documents site v118, updated 2026-12-26. The site shows its own version at the bottom of each page.
+Documents site v120, updated 2026-12-26. The site shows its own version at the bottom of each page.
 
 Free, read-only JSON about FLOP Testnet miners, validators and vouchers, served by [flop.trackingport.com](https://flop.trackingport.com). No key or sign-up.
 
@@ -72,6 +72,7 @@ The client keeps each answer for 60 seconds, as the API does, except `pick`, whi
 | `GET /api/v1/miners/{address}/offers` | The signed-offer summary for one miner. |
 | `GET /api/v1/miners/{address}/health` | Beta. The last probe of each endpoint of one miner. It doesn't say whether the miner is ready now. |
 | `GET /api/v1/pick` | Beta. One miner to use now and up to two spares. Parameters: `mode`, `model`, `max`, `rate`, `settled`, `opening`. See [Pick a miner](#pick-a-miner). |
+| `GET /api/v1/broker/miners.json` | Beta. A miner list that FLOP's broker can read: an array of `{model, miner, endpoint}`. Parameters: `model`, `max`, `limit`. See [Miners for your own broker](#miners-for-your-own-broker). |
 | `GET /api/v1/models` | Beta. Models seen on Testnet, with the number of miners for each. |
 | `GET /api/v1/operators` | Miners grouped by operator, most miners first (no name is verified). Text search with `q`. Paged with `limit` (1–100) and `cursor`. See [Operators](#operators). |
 | `GET /api/v1/validators` | Validators. Filters: `state`, `version`, `inSet`, `activeSet`, `jailed`. `sort` by `state`, `version`, `blocks`, `share`, `balance` or `stake`. Paged with `limit` (1–500) and `cursor`. |
@@ -146,6 +147,16 @@ An answer from December 22, 2026, with `backups` and some fields left out:
 - `minEscrowSource` is `signed-offer`, `operator-list` or `paid-on-chain-6h`.
 - `minEscrow: null` means the price is unknown, not free. `likelyEscrowFlop` may then give an estimate, and `likelyEscrowSource` says from what: the miner's own mixed results (`paid-mixed`), its operator's other miners (`same-operator`) or its own offer of the last 48 hours (`older-offer`). The miner may refuse it.
 - The figures describe the past and promise nothing. Verify the endpoint's signed info proof and the price before you sign.
+
+## Miners for your own broker
+
+The official FLOP broker image can refresh its miners from a directory. Give it this address:
+
+```sh
+-e GATEWAY_BROKER_DISCOVERY_SOURCE=https://flop.trackingport.com/api/v1/broker/miners.json
+```
+
+Every miner on the list signs offers, has been finishing its sessions lately and is not overloaded. Operators take turns in the order. Your broker still checks each one itself. Options: `model` for one model, `max` for the highest known price in FLOP, `limit` for each model (24, up to 50). With 503, keep the list you have.
 
 ## Operators
 

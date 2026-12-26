@@ -9,7 +9,7 @@
       "name": "Questions and listing requests",
       "url": "https://github.com/flop-labs/network/issues/1884"
     },
-    "x-site-version": "v118",
+    "x-site-version": "v120",
     "x-updated": "2026-12-26"
   },
   "servers": [
@@ -980,6 +980,104 @@
           },
           "503": {
             "description": "The snapshot can't be read. Retry after a minute.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/broker/miners.json": {
+      "get": {
+        "operationId": "brokerMiners",
+        "tags": [
+          "Miners"
+        ],
+        "summary": "A miner list that FLOP's broker can read",
+        "description": "Miners for a FLOP broker: an array of {model, miner, endpoint}, the form the directory refresh of the official broker image reads. Every miner on it signs offers, has been finishing its sessions lately and is not overloaded. Operators take turns in the order. Your broker still checks each one itself. With 503, keep the list you have. Beta: the choice of miners can still change.",
+        "parameters": [
+          {
+            "name": "model",
+            "in": "query",
+            "required": false,
+            "description": "Only this model, for example qwen/qwen3-14b.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "max",
+            "in": "query",
+            "required": false,
+            "description": "Only miners known to ask at most this much per session, in FLOP, up to 100.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Most miners for each model.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 24
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "model",
+                      "miner",
+                      "endpoint"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "model": {
+                        "type": "string",
+                        "description": "Model id."
+                      },
+                      "miner": {
+                        "type": "string",
+                        "description": "SS58 address."
+                      },
+                      "endpoint": {
+                        "type": "string",
+                        "format": "uri",
+                        "description": "HTTPS origin."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid value or unknown parameter.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The miner list can't be read or is too old. Keep the list you have.",
             "content": {
               "application/json": {
                 "schema": {
