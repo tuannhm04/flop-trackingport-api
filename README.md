@@ -1,6 +1,6 @@
 # TrackingPort API for FLOP Testnet (unofficial)
 
-Documents site v115, updated 2026-12-26. The site shows its own version at the bottom of each page.
+Documents site v116, updated 2026-12-26. The site shows its own version at the bottom of each page.
 
 Free, read-only JSON about FLOP Testnet miners, validators and vouchers, served by [flop.trackingport.com](https://flop.trackingport.com). No key or sign-up.
 
@@ -205,7 +205,7 @@ Every input must be under 5 minutes old, so a miner can leave the list and come 
 [flop.trackingport.com/chat](https://flop.trackingport.com/chat) is a chat with FLOP Testnet miners. Its code isn't in this repository.
 
 - You pay from your own wallet, straight to the miner. One payment opens a session, and when the miner signed for several questions, your next ones go into it without a new payment or signature. The session closes after 5 minutes without a question. It works with Talisman, SubWallet or the polkadot.js extension.
-- Auto picks the miner: cheapest or fastest, with or without preferring a stronger model, above a success rate you set. You can also choose a miner yourself. Just before paying, the page asks the miner if it is ready; if not, nothing is paid. It also leaves out a signed offer that somebody else is already paying for. You also set the most Auto may pay. When the miner has signed its price beforehand, the session opens with that offer at once; otherwise the miner has to accept it first. While blocks are full, the page offers to add 0.05 FLOP priority.
+- Auto picks the miner: cheapest or fastest, with or without preferring a stronger model, above a success rate you set. You can also choose a miner yourself. Just before paying, the page asks the miner if it is ready; if it is not, or does not answer, nothing is paid. It also leaves out a signed offer that somebody else is already paying for. You also set the most Auto may pay. When the miner has signed its price beforehand, the session opens with that offer at once; otherwise the miner has to accept it first. While blocks are full, the page offers to add 0.05 FLOP priority.
 - "Sign once" sets a budget, so you don't confirm every question.
 - "Priority" in Settings adds an amount you choose (0.01 to 1 FLOP) to each question's payment, so that it usually waits less when the network is busy. It is off unless you turn it on.
 - The chat remembers lasting things you say about yourself, in your own words, and sends them with later questions on the same subject. You see each one under your question and can undo it, or turn memory off.
