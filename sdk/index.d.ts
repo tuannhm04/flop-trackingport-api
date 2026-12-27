@@ -15,7 +15,7 @@ export interface Client {
   ready(filter?: PriceFilter): Promise<MinerRows>;
   usable(filter?: PriceFilter): Promise<MinerRows>;
   cheapest(filter?: PriceFilter): Promise<MinerRows>;
-  pick(options?: PriceFilter & { mode?: Mode; rate?: number; settled?: number; /** How you will open the session: with an offer the miner signed, or waiting for it to accept (default). */ opening?: "accept" | "offer" }): Promise<Pick>;
+  pick(options?: PriceFilter & { mode?: Mode; rate?: number; settled?: number; /** How you will open the session: with an offer the miner signed, or waiting for it to accept (default). */ opening?: "accept" | "offer"; /** Most spare miners to name, 0 to 12. Default 2. */ spares?: number; /** Choose only from these miner addresses, up to 100, with commas between them. */ among?: string }): Promise<Pick>;
   miner(address: string): Promise<Json>;
   offers(address: string): Promise<Json>;
   health(address: string): Promise<Json>;

@@ -1,6 +1,6 @@
 // Read-only client for the TrackingPort API (FLOP Testnet, unofficial). No key, no wallet, no dependencies.
 // Node 18+ and browsers. It never signs, pays or contacts a miner.
-export const VERSION = "0.1.7";
+export const VERSION = "0.1.8";
 const DEFAULT_BASE = "https://flop.trackingport.com";
 const KEEP_MS = 60_000; // the API keeps its answers 60 s, so asking sooner brings nothing new
 const KEEP_ANSWERS = 40;
@@ -122,8 +122,8 @@ export function createClient({ baseUrl = DEFAULT_BASE, fetch: ask = globalThis.f
       const seen = new Set(ready.data.map((x) => x.address));
       return { generatedAt: usable.generatedAt, stale: ready.stale || usable.stale, mixed: ready.mixed || usable.mixed || ready.generatedAt !== usable.generatedAt, complete: ready.complete && usable.complete, data: [...ready.data, ...usable.data.filter((x) => !seen.has(x.address))].sort(byPrice(model)) };
     },
-    /** One miner to use now and up to two spares, by the rules of Auto in the TrackingPort chat. Never kept: ask before each session. */
-    pick: ({ mode, model, max, rate, settled, opening } = {}) => get("/api/v1/pick", { mode, model, max, rate, settled, opening }, { keep: false }),
+    /** One miner to use now and spares, two unless `spares` says more, by the rules of Auto in the TrackingPort chat. Never kept: ask before each session. */
+    pick: ({ mode, model, max, rate, settled, opening, spares, among } = {}) => get("/api/v1/pick", { mode, model, max, rate, settled, opening, spares, among }, { keep: false }),
     miner: async (address) => get("/api/v1/miners/" + one(address)),
     offers: async (address) => get("/api/v1/miners/" + one(address, "/offers")),
     health: async (address) => get("/api/v1/miners/" + one(address, "/health")),
