@@ -1,6 +1,6 @@
 # TrackingPort API for FLOP Testnet (unofficial)
 
-Documents site v125, updated 2026-12-27. The site shows its own version at the bottom of each page.
+Documents site v126, updated 2026-12-27. The site shows its own version at the bottom of each page.
 
 Free, read-only JSON about FLOP Testnet miners, validators and vouchers, served by [flop.trackingport.com](https://flop.trackingport.com). No key or sign-up.
 
@@ -67,7 +67,7 @@ The client keeps each answer for 60 seconds, as the API does, except `pick`, whi
 
 | Route | What it returns |
 | --- | --- |
-| `GET /api/v1/miners` | Miners and their session endpoints. Filters: `view` (`directory`, `live`, `ready`, `usable`), `model`, `operator`, `verification`, `offer`, `capacity`, `maxMinEscrow`. Paged with `limit` (1–100) and `cursor`. |
+| `GET /api/v1/miners` | Miners and their session endpoints. Filters: `view` (`directory`, `live`, `ready`, `usable`), `model`, `operator`, `verification`, `offer`, `capacity`, `maxMinEscrow`. Paged with `limit` (1–100) and `cursor`. A `total` of `null` means the number isn't known right now, for example while Ready miners are being checked again. |
 | `GET /api/v1/miners/{address}` | One miner account: activity, every known endpoint, terms, capacity, and what the chain says about its hardware, stake and network tests. |
 | `GET /api/v1/miners/{address}/offers` | The signed-offer summary for one miner. |
 | `GET /api/v1/miners/{address}/health` | Beta. The last probe of each endpoint of one miner. It doesn't say whether the miner is ready now. |
