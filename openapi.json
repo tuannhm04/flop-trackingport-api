@@ -9,7 +9,7 @@
       "name": "Questions and listing requests",
       "url": "https://github.com/flop-labs/network/issues/1884"
     },
-    "x-site-version": "v127",
+    "x-site-version": "v129",
     "x-updated": "2026-12-26"
   },
   "servers": [
@@ -1154,6 +1154,27 @@
               "type": "integer",
               "minimum": 0,
               "default": 0
+            }
+          },
+          {
+            "name": "among",
+            "in": "query",
+            "required": false,
+            "description": "Choose only from these miner addresses, up to 100, with commas between them.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "spares",
+            "in": "query",
+            "required": false,
+            "description": "Most spare miners to name. With more than two, some can be of the same operator.",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 12,
+              "default": 2
             }
           },
           {
@@ -4472,7 +4493,7 @@
           },
           "backups": {
             "type": "array",
-            "maxItems": 2,
+            "maxItems": 12,
             "items": {
               "$ref": "#/components/schemas/PickedMiner"
             }

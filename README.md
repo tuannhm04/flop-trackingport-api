@@ -1,6 +1,6 @@
 # TrackingPort API for FLOP Testnet (unofficial)
 
-Documents site v127, updated 2026-12-27. The site shows its own version at the bottom of each page.
+Documents site v129, updated 2026-12-27. The site shows its own version at the bottom of each page.
 
 Free, read-only JSON about FLOP Testnet miners, validators and vouchers, served by [flop.trackingport.com](https://flop.trackingport.com). No key or sign-up.
 
@@ -71,7 +71,7 @@ The client keeps each answer for 60 seconds, as the API does, except `pick`, whi
 | `GET /api/v1/miners/{address}` | One miner account: activity, every known endpoint, terms, capacity, and what the chain says about its hardware, stake and network tests. |
 | `GET /api/v1/miners/{address}/offers` | The signed-offer summary for one miner. |
 | `GET /api/v1/miners/{address}/health` | Beta. The last probe of each endpoint of one miner. It doesn't say whether the miner is ready now. |
-| `GET /api/v1/pick` | Beta. One miner to use now and up to two spares. Parameters: `mode`, `model`, `max`, `rate`, `settled`, `opening`. See [Pick a miner](#pick-a-miner). |
+| `GET /api/v1/pick` | Beta. One miner to use now and spares, two unless you ask for more. Parameters: `mode`, `model`, `max`, `rate`, `settled`, `opening`, `spares`, `among`. See [Pick a miner](#pick-a-miner). |
 | `GET /api/v1/broker/miners.json` | Beta. A miner list that FLOP's broker can read: an array of `{model, miner, endpoint}`. Parameters: `model`, `max`, `limit`. See [Miners for your own broker](#miners-for-your-own-broker). |
 | `GET /api/v1/models` | Beta. Models seen on Testnet, with the number of miners for each. |
 | `GET /api/v1/operators` | Miners grouped by operator, most miners first (no name is verified). Text search with `q`. Paged with `limit` (1–100) and `cursor`. See [Operators](#operators). |
@@ -106,6 +106,8 @@ Auto in the [chat](https://flop.trackingport.com/chat) chooses the same way as t
 | `rate` | Lowest success rate in percent, from the miner's recent sessions. Default 85. |
 | `settled` | Lowest number of sessions settled in 24 hours. Default 0. |
 | `opening` | `accept` (default): you open without a signed offer and the miner has to accept. `offer`: you open with an offer the miner signed. Look for a live one before you pay: about a third of these miners have none at a given moment. The price can be lower than on the operator's list and is only for a session opened with an offer: without one, ask again with `accept`. |
+| `spares` | Most spare miners to name, 0 to 12. With more than two, some can be of the same operator. Default 2. |
+| `among` | Choose only from these miner addresses, up to 100, with commas between them. |
 
 ```js
 const res = await fetch("https://flop.trackingport.com/api/v1/pick?mode=cheap&max=3.5");
