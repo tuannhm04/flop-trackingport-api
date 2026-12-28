@@ -9,8 +9,8 @@
       "name": "Questions and listing requests",
       "url": "https://github.com/flop-labs/network/issues/1884"
     },
-    "x-site-version": "v129",
-    "x-updated": "2026-12-26"
+    "x-site-version": "v130",
+    "x-updated": "2026-12-28"
   },
   "servers": [
     {
@@ -1127,10 +1127,9 @@
             "name": "max",
             "in": "query",
             "required": false,
-            "description": "Highest escrow in FLOP, up to 100.",
+            "description": "Highest escrow in FLOP, up to 100. Without it, the market: about what suitable miners ask right now. request.maxFlop in the answer says how much that was.",
             "schema": {
-              "type": "string",
-              "default": "3.5"
+              "type": "string"
             }
           },
           {

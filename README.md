@@ -28,7 +28,7 @@ curl -s --compressed 'https://flop.trackingport.com/api/v1/miners?view=live&veri
 curl -s --compressed 'https://flop.trackingport.com/api/v1/miners?view=usable&limit=20'
 
 # One miner to use now, and up to two spares
-curl -s 'https://flop.trackingport.com/api/v1/pick?mode=cheap&model=qwen/qwen3-8b&max=3.5'
+curl -s 'https://flop.trackingport.com/api/v1/pick?mode=cheap&model=qwen/qwen3-8b'
 ```
 
 ## Command and client
@@ -102,7 +102,7 @@ Auto in the [chat](https://flop.trackingport.com/chat) chooses the same way as t
 | --- | --- |
 | `mode` | `cheap`, `cheap-strong` (default), `fast` or `fast-strong`. "strong" takes the largest model within `max`; "fast" uses the compute the chain measured. |
 | `model` | Only this model, e.g. `qwen/qwen3-14b`. Ids are in `/api/v1/models`. |
-| `max` | Highest escrow in FLOP. Default 3.5. |
+| `max` | Highest escrow in FLOP. Without it the limit follows current prices; the answer says which was used in `request.maxFlop`. |
 | `rate` | Lowest success rate in percent, from the miner's recent sessions. Default 85. |
 | `settled` | Lowest number of sessions settled in 24 hours. Default 0. |
 | `opening` | `accept` (default): you open without a signed offer and the miner has to accept. `offer`: you open with an offer the miner signed. Look for a live one before you pay: about a third of these miners have none at a given moment. The price can be lower than on the operator's list and is only for a session opened with an offer: without one, ask again with `accept`. |
@@ -110,7 +110,7 @@ Auto in the [chat](https://flop.trackingport.com/chat) chooses the same way as t
 | `among` | Choose only from these miner addresses, up to 100, with commas between them. |
 
 ```js
-const res = await fetch("https://flop.trackingport.com/api/v1/pick?mode=cheap&max=3.5");
+const res = await fetch("https://flop.trackingport.com/api/v1/pick?mode=cheap");
 const { miner, reason, backups } = await res.json();
 if (!miner) console.log("No miner fits:", reason);
 else console.log(miner.endpoint, miner.model, miner.minEscrowFlop, "spares:", backups.length);
