@@ -13,7 +13,7 @@ Rules
                    fast           most compute for the size of the model
                    fast-strong    largest model within --max, then most compute
   --model <id>     only this model, for example qwen/qwen3-14b
-  --max <FLOP>     highest minimum escrow, default 3.5
+  --max <FLOP>     highest minimum escrow; pick follows current prices without it
   --rate <1-100>   lowest percent of sessions accepted in 6 h, or settled in 24 h
                    when too few were seen, default 85
   --settled <n>    lowest number of sessions settled in 24 h, default 0
